@@ -40,8 +40,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install playwright-core
-        run: npm install --no-audit --no-fund
+      - name: Install playwright + chromium
+        run: npm install playwright@1.51.1 --no-audit --no-fund && npx playwright install --with-deps chromium
       - name: Render frames
         run: node render.js ${{ matrix.mode }} ${{ matrix.start }} ${{ matrix.end }} shard_out
       - name: Upload shard frames
