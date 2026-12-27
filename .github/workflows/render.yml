@@ -33,7 +33,7 @@ jobs:
           - { mode: vert, start: 576, end: 672 }
           - { mode: vert, start: 672, end: 768 }
           - { mode: vert, start: 768, end: 864 }
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -41,7 +41,7 @@ jobs:
         with:
           node-version: 22
       - name: Install playwright + chromium
-        run: npm install playwright@1.51.1 --no-audit --no-fund && npx playwright install --with-deps chromium
+        run: npm install playwright@latest --no-audit --no-fund && npx playwright install chromium
       - name: Render frames
         run: node render.js ${{ matrix.mode }} ${{ matrix.start }} ${{ matrix.end }} shard_out
       - name: Upload shard frames
@@ -53,7 +53,7 @@ jobs:
 
   merge:
     needs: render
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
