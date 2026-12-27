@@ -1,0 +1,81 @@
+name: Render Snipe a Mount Trailer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        include:
+          - { mode: wide, start: 0,   end: 96 }
+          - { mode: wide, start: 96,  end: 192 }
+          - { mode: wide, start: 192, end: 288 }
+          - { mode: wide, start: 288, end: 384 }
+          - { mode: wide, start: 384, end: 480 }
+          - { mode: wide, start: 480, end: 576 }
+          - { mode: wide, start: 576, end: 672 }
+          - { mode: wide, start: 672, end: 768 }
+          - { mode: wide, start: 768, end: 864 }
+          - { mode: vert, start: 0,   end: 96 }
+          - { mode: vert, start: 96,  end: 192 }
+          - { mode: vert, start: 192, end: 288 }
+          - { mode: vert, start: 288, end: 384 }
+          - { mode: vert, start: 384, end: 480 }
+          - { mode: vert, start: 480, end: 576 }
+          - { mode: vert, start: 576, end: 672 }
+          - { mode: vert, start: 672, end: 768 }
+          - { mode: vert, start: 768, end: 864 }
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install playwright-core
+        run: npm install --no-audit --no-fund
+      - name: Render frames
+        run: node render.js ${{ matrix.mode }} ${{ matrix.start }} ${{ matrix.end }} shard_out
+      - name: Upload shard frames
+        uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.mode }}-${{ matrix.start }}
+          path: shard_out/
+          retention-days: 2
+
+  merge:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download all frame shards (merged per-format subfolders)
+        uses: actions/download-artifact@v4
+        with:
+          pattern: shard-*
+          merge-multiple: true
+          path: frames
+      - name: Encode 16:9 and 9:16 MP4s
+        run: |
+          echo "wide frames: $(ls frames/wide/f_*.jpg | wc -l)"
+          echo "vert frames: $(ls frames/vert/f_*.jpg | wc -l)"
+          test "$(ls frames/wide/f_*.jpg | wc -l)" -eq 864
+          test "$(ls frames/vert/f_*.jpg | wc -l)" -eq 864
+          mkdir -p release
+          ffmpeg -y -framerate 24 -i frames/wide/f_%04d.jpg -i trailer_score.wav -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest -movflags +faststart release/SnipeAMount_Trailer_16x9.mp4
+          ffmpeg -y -framerate 24 -i frames/vert/f_%04d.jpg -i trailer_score.wav -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest -movflags +faststart release/SnipeAMount_Trailer_9x16.mp4
+          ls -lh release/
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: trailer-v1
+          name: Snipe a Mount Official Trailer
+          files: release/*.mp4
+          overwrite_files: true
