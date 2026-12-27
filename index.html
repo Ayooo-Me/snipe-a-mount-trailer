@@ -1,0 +1,1781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Snipe a Mount — Trailer Engine v2</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #050914; font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color: #fff; }
+  #scene { position: absolute; left: 0; top: 0; }
+  #hud { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; overflow: hidden; }
+  #fx { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+
+  .cbar { position: absolute; left: 0; right: 0; height: 88px; background: #02050d; }
+  .cbar.top { top: 0; } .cbar.bot { bottom: 0; }
+
+  #vig { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 52%, rgba(3,7,20,0.5) 100%); }
+
+  .pill-bg { display: inline-block; padding: 10px 34px; border-radius: 16px; background: rgba(5, 12, 28, 0.82); border: 1px solid rgba(255,255,255,0.16); box-shadow: 0 10px 34px rgba(0,0,0,0.45); }
+  .ov { position: absolute; left: 50%; transform: translateX(-50%); text-align: center; opacity: 0; white-space: nowrap; }
+
+  #eyebrow { font-size: 30px; font-weight: 900; letter-spacing: 9px; color: #ffd86b; text-transform: uppercase; text-shadow: 0 4px 18px rgba(0,0,0,0.85); }
+  #bigWrap { font-weight: 900; letter-spacing: 5px; text-transform: uppercase; text-shadow: 0 8px 30px rgba(0,0,0,0.85), 0 0 28px rgba(70,200,255,0.4); }
+  #subWrap { font-size: 25px; font-weight: 800; letter-spacing: 3px; color: #e0f2ff; text-transform: uppercase; }
+
+  /* Scope */
+  #scope { position: absolute; inset: 0; opacity: 0; }
+  #retSvg { position: absolute; left: 0; top: 0; }
+  #scopeTop { top: 112px; font-family: 'Courier New', monospace; font-size: 27px; font-weight: 900; letter-spacing: 3px; color: #7ef4ff; text-shadow: 0 0 14px rgba(80,240,255,0.8); }
+  #scopeBot { bottom: 118px; font-size: 32px; font-weight: 900; letter-spacing: 4px; }
+  #scopeBotIn .pill-bg { border: 2px solid #52ff9a; color: #52ff9a; background: rgba(5,28,20,0.88); }
+  #scopeBotOut .pill-bg { border: 2px solid #ff5270; color: #ff6b84; background: rgba(34,8,20,0.88); }
+
+  /* Reveal card */
+  #revealBox { top: 748px; opacity: 0; width: 1500px; }
+  #revealBox .card { display: inline-block; padding: 20px 70px 28px; border-radius: 28px; background: linear-gradient(180deg, rgba(8,15,34,0.88), rgba(5,10,24,0.94)); border: 2px solid rgba(255,212,92,0.55); box-shadow: 0 20px 70px rgba(0,0,0,0.7), 0 0 60px rgba(255,190,50,0.2); }
+  #revealRarity { font-size: 30px; font-weight: 900; letter-spacing: 12px; text-transform: uppercase; color: #ffc032; }
+  #revealName { font-size: 80px; font-weight: 900; letter-spacing: 5px; text-transform: uppercase; line-height: 1.06; text-shadow: 0 4px 20px rgba(0,0,0,0.7); }
+  #revealMut { font-size: 32px; font-weight: 900; letter-spacing: 3px; margin-top: 8px; min-height: 40px; color: #67e8f9; text-shadow: 0 0 20px rgba(103,232,249,0.8), 0 3px 10px rgba(0,0,0,0.8); }
+  #incomeChip { display: inline-block; margin-top: 14px; padding: 8px 32px; border-radius: 999px; background: rgba(255,212,92,0.15); border: 1.5px solid #ffd45c; font-size: 30px; font-weight: 900; color: #ffd45c; }
+
+  /* Event banner */
+  #eventBanner { top: 118px; padding: 18px 46px; border-radius: 16px; background: linear-gradient(90deg, rgba(40,8,80,0.92), rgba(118,28,168,0.95), rgba(40,8,80,0.92)); border: 2.5px solid #e879f9; box-shadow: 0 0 50px rgba(217,70,239,0.55); font-size: 34px; font-weight: 900; letter-spacing: 4px; white-space: nowrap; }
+
+  /* Coin HUD */
+  #coinHud { top: 118px; opacity: 0; padding: 20px 46px; border-radius: 20px; background: rgba(8,16,32,0.88); border: 2px solid rgba(255,212,92,0.7); box-shadow: 0 12px 40px rgba(0,0,0,0.5); }
+  #coinRate { font-size: 56px; font-weight: 900; color: #ffd45c; letter-spacing: 2px; line-height: 1.05; }
+  #coinLabel { font-size: 21px; font-weight: 800; color: #d6ecff; letter-spacing: 3px; margin-top: 6px; }
+
+  /* Hit popups */
+  #hitPops { position: absolute; inset: 0; }
+  .pop { position: absolute; font-weight: 900; font-size: 50px; letter-spacing: 3px; transform: translate(-50%, -50%); text-shadow: 0 0 4px #000, 0 6px 24px rgba(0,0,0,0.95), 0 0 32px currentColor; opacity: 0; white-space: nowrap; }
+
+  /* Title card */
+  #titleShade { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 46%, rgba(4,10,26,0.82) 0%, rgba(4,10,26,0.6) 38%, rgba(4,10,26,0.25) 68%, rgba(4,10,26,0.15) 100%); opacity: 0; }
+  #titleCard { top: 300px; opacity: 0; width: 1700px; }
+  #logoMain { font-size: 164px; font-weight: 900; letter-spacing: 5px; line-height: 1.0; color: #ffffff;
+    -webkit-text-stroke: 9px #08203f; paint-order: stroke fill;
+    text-shadow: 0 6px 0 #0ea5e9, 0 13px 0 #08203f, 0 24px 46px rgba(0,0,0,0.88), 0 0 80px rgba(56,189,248,0.6); }
+  #logoTag { display: inline-block; margin-top: 24px; padding: 12px 40px; border-radius: 14px; background: rgba(6,14,30,0.85); font-size: 36px; font-weight: 900; letter-spacing: 7px; color: #ffe28a; text-transform: uppercase; border: 1px solid rgba(255,226,138,0.4); }
+  #ctaPill { margin-top: 36px; display: inline-block; padding: 22px 74px; border-radius: 999px; background: linear-gradient(180deg, #ffe066, #f59e0b); border: 3px solid #fff6d1; color: #161003; font-size: 38px; font-weight: 900; letter-spacing: 5px; box-shadow: 0 14px 50px rgba(245,158,11,0.55), 0 0 0 6px rgba(8,28,56,0.75); }
+
+  /* Vertical layout overrides (9:16) */
+  body.vertical .cbar { height: 120px; }
+  body.vertical #logoMain { font-size: 134px; line-height: 1.06; letter-spacing: 2px; -webkit-text-stroke: 7px #08203f; }
+  body.vertical #logoTag { font-size: 30px; letter-spacing: 5px; padding: 10px 26px; }
+  body.vertical #ctaPill { font-size: 34px; padding: 20px 52px; }
+  body.vertical #revealBox { width: 1020px; }
+  body.vertical #eventBanner { font-size: 25px; letter-spacing: 2px; padding: 14px 26px; }
+  body.vertical #revealBox .card { padding: 20px 30px 26px; width: 100%; }
+  body.vertical #revealName { font-size: 62px; }
+  body.vertical #revealMut { font-size: 27px; letter-spacing: 2px; }
+  body.vertical #incomeChip { font-size: 27px; }
+</style>
+</head>
+<body>
+<canvas id="scene" width="1920" height="1080"></canvas>
+<div id="hud">
+  <div id="vig"></div>
+  <canvas id="fx" width="1920" height="1080"></canvas>
+  <div class="cbar top" id="cbarTop"></div>
+  <div class="cbar bot" id="cbarBot"></div>
+
+  <div class="ov" id="eyebrowWrap"><span id="eyebrow" class="pill-bg">IN A WORLD ABOVE THE CLOUDS</span></div>
+
+  <div id="scope">
+    <svg id="retSvg" width="1920" height="1080" viewBox="0 0 1920 1080">
+      <defs>
+        <radialGradient id="scopeGrad" cx="50%" cy="50%" r="50%">
+          <stop offset="82%" stop-color="#000" stop-opacity="0" />
+          <stop offset="100%" stop-color="#02060f" stop-opacity="0.75" />
+        </radialGradient>
+      </defs>
+      <circle id="scopeMaskCircle" cx="960" cy="540" r="435" fill="url(#scopeGrad)" stroke="#07101f" stroke-width="34" />
+      <line x1="525" y1="540" x2="905" y2="540" stroke="#d7f9ff" stroke-width="3" />
+      <line x1="1015" y1="540" x2="1395" y2="540" stroke="#d7f9ff" stroke-width="3" />
+      <line x1="960" y1="265" x2="960" y2="485" stroke="#d7f9ff" stroke-width="3" />
+      <line x1="960" y1="595" x2="960" y2="975" stroke="#d7f9ff" stroke-width="3" />
+      <g stroke="#7ef4ff" stroke-width="2.5">
+        <line x1="930" y1="600" x2="990" y2="600" /><line x1="930" y1="640" x2="990" y2="640" />
+        <line x1="922" y1="680" x2="998" y2="680" /><line x1="930" y1="720" x2="990" y2="720" />
+        <line x1="1020" y1="510" x2="1020" y2="570" /><line x1="1060" y1="510" x2="1060" y2="570" />
+        <line x1="1100" y1="502" x2="1100" y2="578" /><line x1="900" y1="510" x2="900" y2="570" />
+        <line x1="860" y1="510" x2="860" y2="570" /><line x1="820" y1="502" x2="820" y2="578" />
+      </g>
+      <circle cx="960" cy="540" r="5" fill="#ff3b5c" />
+    </svg>
+    <div class="ov" id="scopeTop"></div>
+    <div class="ov" id="scopeBot"><span id="scopeBotIn" style="display:inline"><span class="pill-bg" id="scopeInText">✔ IN RANGE — FIRE!</span></span><span id="scopeBotOut" style="display:none"><span class="pill-bg" id="scopeOutText">✖ OUT OF RANGE</span></span></div>
+  </div>
+
+  <div class="ov" id="revealBox">
+    <div class="card">
+      <div id="revealRarity">LEGENDARY</div>
+      <div id="revealName">SUN GRYPHON</div>
+      <div id="revealMut"></div>
+      <div><span id="incomeChip">+162 COINS / SEC</span></div>
+    </div>
+  </div>
+
+  <div class="ov" id="eventBanner">⚡ AETHER STORM — DIVINE FLOCK INBOUND ⚡</div>
+
+  <div class="ov" id="coinHud">
+    <div id="coinRate">+2,450 / SEC</div>
+    <div id="coinLabel">CAUGHT MOUNTS EARN COINS FOR YOU</div>
+  </div>
+
+  <div id="hitPops"></div>
+
+  <div id="titleShade"></div>
+  <div class="ov" id="titleCard">
+    <div id="logoMain"></div>
+    <div><div id="logoTag">Snipe it · Catch it · Ride it</div></div>
+    <div><div id="ctaPill">PLAY ON ROBLOX</div></div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from './vendor/three.module.js';
+
+// ============================================================
+// Config & URL params
+// ============================================================
+const params = new URLSearchParams(location.search);
+const VERTICAL = params.get('v') === '1';
+const W = VERTICAL ? 1080 : 1920;
+const H = VERTICAL ? 1920 : 1080;
+if (VERTICAL) {
+  document.body.classList.add('vertical');
+  document.body.style.width = W + 'px'; document.body.style.height = H + 'px';
+  document.getElementById('hud').style.width = W + 'px'; document.getElementById('hud').style.height = H + 'px';
+  const c = document.getElementById('scene'); c.width = W; c.height = H;
+  const ret = document.getElementById('retSvg');
+  ret.setAttribute('width', W); ret.setAttribute('height', H); ret.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  // rebuild reticle svg coordinates for vertical
+  ret.innerHTML = `
+    <circle cx="540" cy="960" r="470" fill="none" stroke="#050c19" stroke-width="28" />
+    <line x1="70" y1="960" x2="485" y2="960" stroke="#d7f9ff" stroke-width="3" />
+    <line x1="595" y1="960" x2="1010" y2="960" stroke="#d7f9ff" stroke-width="3" />
+    <line x1="540" y1="490" x2="540" y2="905" stroke="#d7f9ff" stroke-width="3" />
+    <line x1="540" y1="1015" x2="540" y2="1430" stroke="#d7f9ff" stroke-width="3" />
+    <circle cx="540" cy="960" r="5" fill="#ff3b5c" />
+    <g stroke="#7ef4ff" stroke-width="2.5">
+      <line x1="512" y1="1020" x2="568" y2="1020" /><line x1="512" y1="1070" x2="568" y2="1070" />
+      <line x1="602" y1="930" x2="602" y2="990" /><line x1="648" y1="930" x2="648" y2="990" />
+    </g>`;
+  document.getElementById('fx').width = W; document.getElementById('fx').height = H;
+}
+const DURATION = 36.0;
+
+// ============================================================
+// Deterministic PRNG
+// ============================================================
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+renderer.setSize(W, H, false);
+renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(46, W / H, 1, 14000);
+
+const hemi = new THREE.HemisphereLight(0xcfeaff, 0x5a6288, 1.15);
+scene.add(hemi);
+const sunLight = new THREE.DirectionalLight(0xffe6b8, 2.8);
+sunLight.position.set(-260, 420, 180);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.camera.left = -320; sunLight.shadow.camera.right = 320;
+sunLight.shadow.camera.top = 320; sunLight.shadow.camera.bottom = -320;
+sunLight.shadow.camera.near = 20; sunLight.shadow.camera.far = 1400;
+sunLight.shadow.bias = -0.0005;
+scene.add(sunLight);
+const rimLight = new THREE.DirectionalLight(0x7dd3fc, 1.4);
+rimLight.position.set(300, 180, -400);
+scene.add(rimLight);
+
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false,
+  uniforms: {
+    topColor: { value: new THREE.Color('#1d4ed8') },
+    midColor: { value: new THREE.Color('#60a5fa') },
+    botColor: { value: new THREE.Color('#fde68a') },
+    sunDir: { value: new THREE.Vector3(-0.45, 0.55, 0.35).normalize() },
+    sunColor: { value: new THREE.Color('#fff3c4') },
+  },
+  vertexShader: `varying vec3 vPos; void main(){ vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `uniform vec3 topColor, midColor, botColor, sunColor; uniform vec3 sunDir; varying vec3 vPos;
+    void main(){
+      vec3 d = normalize(vPos);
+      float h = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);
+      vec3 c = mix(botColor, midColor, smoothstep(0.30, 0.55, h));
+      c = mix(c, topColor, smoothstep(0.52, 0.95, h));
+      float s = max(dot(d, sunDir), 0.0);
+      c += sunColor * pow(s, 32.0) * 0.7 + sunColor * pow(s, 8.0) * 0.14;
+      gl_FragColor = vec4(c, 1.0);
+    }`,
+});
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(11000, 40, 24), skyMat));
+scene.fog = new THREE.FogExp2(0xbfdcf8, 0.00045);
+
+// Glow sprite texture
+function makeGlowTex() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.22, 'rgba(255,255,255,0.55)');
+  grad.addColorStop(0.55, 'rgba(255,255,255,0.14)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+const glowTex = makeGlowTex();
+function makeGlowSprite(color, scale, opacity = 0.7) {
+  const m = new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
+  const s = new THREE.Sprite(m);
+  s.scale.set(scale, scale, 1);
+  return s;
+}
+
+// Shared geometries & materials
+const GEO = {
+  box: new THREE.BoxGeometry(1, 1, 1),
+  cyl: new THREE.CylinderGeometry(1, 1, 1, 20),
+  cyl8: new THREE.CylinderGeometry(1, 1, 1, 8),
+  cone: new THREE.ConeGeometry(1, 1, 10),
+  sphere: new THREE.SphereGeometry(1, 16, 12),
+  ico: new THREE.IcosahedronGeometry(1, 1),
+  octa: new THREE.OctahedronGeometry(1, 0),
+  torus: new THREE.TorusGeometry(1, 0.05, 12, 64),
+  ring: new THREE.RingGeometry(0.9, 1.0, 64),
+  capsule: new THREE.CapsuleGeometry(1, 2, 6, 14),
+};
+
+function cachedMat(hex, opts = {}) {
+  return new THREE.MeshStandardMaterial({
+    color: hex, roughness: opts.roughness ?? 0.6, metalness: opts.metalness ?? 0.05,
+    emissive: opts.emissive ?? 0x000000, emissiveIntensity: opts.ei ?? 0,
+  });
+}
+const MAT = {
+  grass: cachedMat(0x5cc24e, { roughness: 0.9 }),
+  dirt: cachedMat(0x7b5a3c, { roughness: 0.95 }),
+  rock: cachedMat(0x6c6986, { roughness: 0.95 }),
+  marble: cachedMat(0xf2efe8, { roughness: 0.35, metalness: 0.06 }),
+  marbleDark: cachedMat(0x8f99b0, { roughness: 0.55 }),
+  gold: cachedMat(0xffc94a, { roughness: 0.25, metalness: 0.82 }),
+  wood: cachedMat(0x8a5a34, { roughness: 0.82 }),
+  cyanGlow: cachedMat(0x54ecff, { emissive: 0x22d3ee, ei: 2.2, roughness: 0.2 }),
+  goldGlow: cachedMat(0xffd45c, { emissive: 0xf59e0b, ei: 1.8, roughness: 0.2 }),
+  darkMetal: cachedMat(0x273248, { roughness: 0.35, metalness: 0.75 }),
+  gunMetal: cachedMat(0x3b4b68, { roughness: 0.28, metalness: 0.85 }),
+  leaf1: cachedMat(0x36a85c, { roughness: 0.88 }),
+  leaf2: cachedMat(0x5ccf72, { roughness: 0.88 }),
+  redTarget: cachedMat(0xff3b5c, { roughness: 0.5 }),
+  whiteTarget: cachedMat(0xffffff, { roughness: 0.6 }),
+};
+
+function part(geo, mat, parent, sx, sy, sz, x = 0, y = 0, z = 0, shadow = true) {
+  const m = new THREE.Mesh(geo, mat);
+  m.scale.set(sx, sy, sz);
+  m.position.set(x, y, z);
+  if (shadow) { m.castShadow = true; m.receiveShadow = true; }
+  parent.add(m);
+  return m;
+}
+
+// ============================================================
+// WORLD BUILD (static geometry built once)
+// ============================================================
+const worldRoot = new THREE.Group();
+scene.add(worldRoot);
+
+function buildRockIsland(radius, grassHex, depthScale = 1.0, seed = 1) {
+  const g = new THREE.Group();
+  const topMat = grassHex === 0x5cc24e ? MAT.grass : cachedMat(grassHex, { roughness: 0.9 });
+  part(GEO.cyl, topMat, g, radius, 6, radius, 0, -3, 0);
+  part(GEO.cyl, MAT.dirt, g, radius * 1.01, 7, radius * 0.96, 0, -9, 0);
+  const pts = [];
+  const H = radius * 1.35 * depthScale;
+  const N = 14;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    const r = radius * 0.94 * Math.pow(1 - t, 0.8) * (i === N ? 0.02 : (1 + Math.sin(i * 2.7 + seed) * 0.09));
+    pts.push(new THREE.Vector2(Math.max(0.5, r), -12.5 - t * H));
+  }
+  const lathe = new THREE.LatheGeometry(pts, 40);
+  const pos = lathe.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const n = Math.sin(x * 0.13 + y * 0.07) * Math.cos(z * 0.15 - y * 0.05);
+    pos.setX(i, x * (1 + n * 0.12));
+    pos.setZ(i, z * (1 + n * 0.12));
+  }
+  lathe.computeVertexNormals();
+  meshLathe(lathe, g);
+  return g;
+}
+function meshLathe(geo, parent) {
+  const m = new THREE.Mesh(geo, MAT.rock);
+  m.castShadow = true; m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+
+function buildTree(scale, leafHex = 0x36a85c) {
+  const g = new THREE.Group();
+  const trunk = part(GEO.cyl8, MAT.wood, g, 0.8 * scale, 7 * scale, 0.8 * scale, 0, 3.5 * scale, 0);
+  void trunk;
+  const lm = leafHex === 0x36a85c ? MAT.leaf1 : cachedMat(leafHex, { roughness: 0.85 });
+  const s1 = part(GEO.ico, lm, g, 5.4 * scale, 4.4 * scale, 5.4 * scale, 0, 8.4 * scale, 0);
+  void s1;
+  part(GEO.ico, lm, g, 3.8 * scale, 3.1 * scale, 3.8 * scale, -3 * scale, 6.8 * scale, 1.6 * scale);
+  part(GEO.ico, MAT.leaf2, g, 4.0 * scale, 3.3 * scale, 4.0 * scale, 2.8 * scale, 7.6 * scale, -1.5 * scale);
+  return g;
+}
+
+// Main Sky Perch island (player's island, origin (0,0,0))
+const perch = buildRockIsland(98, 0x5cc24e, 1.1, 3);
+worldRoot.add(perch);
+part(GEO.cyl, MAT.marble, perch, 32, 2.6, 32, 0, 1.3, -44);
+part(GEO.cyl, MAT.marbleDark, perch, 27, 0.6, 27, 0, 2.8, -44);
+// marble parapet arc
+for (let i = 0; i < 15; i++) {
+  const a = Math.PI + (i / 14) * Math.PI;
+  const x = Math.cos(a) * 29, z = -44 + Math.sin(a) * 29;
+  const b = part(GEO.box, MAT.marble, perch, 6.5, 4.8, 3.6, x, 4.5, z);
+  b.rotation.y = -a + Math.PI / 2;
+  const cap = part(GEO.box, MAT.gold, perch, 7.1, 0.8, 4.2, x, 7.2, z);
+  cap.rotation.y = b.rotation.y;
+}
+for (let k = 0; k < 4; k++) {
+  const ang = (k / 4) * Math.PI * 2 + Math.PI / 4;
+  const ox = Math.cos(ang) * 72, oz = Math.sin(ang) * 72;
+  part(GEO.box, MAT.marble, perch, 6, 26, 6, ox, 13, oz);
+  part(GEO.box, MAT.gold, perch, 7.2, 2, 7.2, ox, 26.8, oz);
+  const cr = part(GEO.octa, MAT.cyanGlow, perch, 4.5, 6.5, 4.5, ox, 33, oz, false);
+  cr.rotation.y = k;
+  cr.add(makeGlowSprite(0x54ecff, 26, 0.45));
+}
+// 12 aviary roost pads
+const penPads = [];
+for (let i = 0; i < 12; i++) {
+  const row = Math.floor(i / 4), col = i % 4;
+  const px = -40 + col * 28, pz = 16 + row * 25;
+  const pad = new THREE.Group();
+  pad.position.set(px, 0, pz);
+  part(GEO.cyl, MAT.marbleDark, pad, 10.5, 1.3, 10.5, 0, 0.65, 0);
+  part(GEO.cyl, MAT.gold, pad, 9.4, 0.4, 9.4, 0, 1.4, 0);
+  part(GEO.cyl, MAT.marble, pad, 8.4, 0.4, 8.4, 0, 1.7, 0);
+  // low ornate fence posts with cyan lamps
+  for (let k = 0; k < 4; k++) {
+    const a = k * Math.PI / 2 + Math.PI / 4;
+    part(GEO.box, MAT.marble, pad, 1.2, 3.6, 1.2, Math.cos(a) * 9.4, 2, Math.sin(a) * 9.4);
+    part(GEO.octa, MAT.cyanGlow, pad, 1.2, 1.6, 1.2, Math.cos(a) * 9.4, 4.2, Math.sin(a) * 9.4, false);
+  }
+  perch.add(pad);
+  penPads.push(pad);
+}
+const treeSpots = [[-68, -36, 1.35], [-76, -6, 1.05], [72, -30, 1.25], [78, 6, 1.1], [-68, 64, 1.2], [66, 70, 1.3], [42, -78, 1.05], [-36, -80, 1.1]];
+for (const [x, z, s] of treeSpots) { const t = buildTree(s); t.position.set(x, 0, z); perch.add(t); }
+
+// Training island nearby
+const trainIsland = buildRockIsland(28, 0x6cc85c, 0.85, 7);
+trainIsland.position.set(175, 10, 95);
+worldRoot.add(trainIsland);
+for (let i = -1; i <= 1; i++) {
+  const st = new THREE.Group(); st.position.set(i * 15, 0, -4); trainIsland.add(st);
+  part(GEO.cyl8, MAT.wood, st, 0.8, 9, 0.8, 0, 4.5, 0);
+  part(GEO.box, MAT.wood, st, 7.2, 7.2, 1.2, 0, 10, 0);
+  const c1 = part(GEO.cyl, MAT.whiteTarget, st, 2.7, 1.4, 2.7, 0, 10, -0.2); c1.rotation.x = Math.PI / 2;
+  const c2 = part(GEO.cyl, MAT.redTarget, st, 1.3, 1.6, 1.3, 0, 10, -0.35); c2.rotation.x = Math.PI / 2;
+}
+
+// Neighbor perches around
+for (let i = 0; i < 5; i++) {
+  const a = (i / 5) * Math.PI * 2 + 0.5;
+  const np = buildRockIsland(68, 0x64c45c, 1.0, 20 + i);
+  np.position.set(Math.cos(a) * 920, (i % 2) * 28, Math.sin(a) * 920);
+  for (let t = 0; t < 4; t++) { const tr = buildTree(1.1); tr.position.set(Math.cos(t * 1.6) * 40, 0, Math.sin(t * 1.6) * 40); np.add(tr); }
+  part(GEO.cyl, MAT.marble, np, 22, 2, 22, 0, 1, 0);
+  worldRoot.add(np);
+}
+
+// Sky Spires (elevated floating platforms)
+const spires = [];
+const spireSpecs = [
+  { pos: [-230, 150, -180], r: 30, hex: 0x54ecff },
+  { pos: [240, 350, -240], r: 38, hex: 0xa855f7 },
+  { pos: [-60, 550, -380], r: 44, hex: 0xffd45c },
+];
+for (const s of spireSpecs) {
+  const sp = new THREE.Group(); sp.position.set(...s.pos);
+  part(GEO.cyl, MAT.marble, sp, s.r, 3.4, s.r, 0, 0, 0);
+  part(GEO.cyl, MAT.gold, sp, s.r * 1.02, 1.2, s.r * 1.02, 0, -2.0, 0);
+  const cone = part(GEO.cone, MAT.rock, sp, s.r * 0.92, s.r * 2.2, s.r * 0.92, 0, -s.r * 1.1, 0);
+  cone.rotation.x = Math.PI;
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(s.r * 0.86, 0.65, 10, 64), cachedMat(s.hex, { emissive: s.hex, ei: 2.6 }));
+  halo.rotation.x = Math.PI / 2; halo.position.y = 2.2;
+  sp.add(halo);
+  for (let k = 0; k < 4; k++) {
+    const a = k * Math.PI / 2 + Math.PI / 4;
+    const ox = Math.cos(a) * (s.r - 5), oz = Math.sin(a) * (s.r - 5);
+    part(GEO.box, MAT.marble, sp, 3.4, 18, 3.4, ox, 10, oz);
+    part(GEO.octa, MAT.goldGlow, sp, 2.6, 3.6, 2.6, ox, 21, oz, false);
+  }
+  worldRoot.add(sp);
+  spires.push(sp);
+}
+
+// Sky Rings course (visible ONLY in flight scene to keep other skies clean)
+const skyRingsGroup = new THREE.Group();
+worldRoot.add(skyRingsGroup);
+const skyRings = [];
+for (let i = 0; i < 14; i++) {
+  const u = i / 13;
+  const tPos = new THREE.Vector3(-60 + Math.sin(u * Math.PI * 1.1) * 240, 80 + u * 380, -150 - u * 1550);
+  const ring = new THREE.Group();
+  ring.position.copy(tPos);
+  const ringMat = cachedMat(0x54ecff, { emissive: 0x38bdf8, ei: 2.4 });
+  const torus = new THREE.Mesh(new THREE.TorusGeometry(36, 2.2, 12, 56), ringMat);
+  ring.add(torus);
+  const innerMat = new THREE.MeshBasicMaterial({ color: 0x9ef8ff, transparent: true, opacity: 0.35, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+  ring.add(new THREE.Mesh(new THREE.RingGeometry(33, 35, 56), innerMat));
+  const nextU = Math.min(1, (i + 1) / 13);
+  ring.lookAt(new THREE.Vector3(-60 + Math.sin(nextU * Math.PI * 1.1) * 240, 80 + nextU * 380, -150 - nextU * 1550));
+  ring.userData.baseY = tPos.y;
+  ring.userData.phase = i * 0.5;
+  skyRingsGroup.add(ring);
+  skyRings.push(ring);
+}
+
+// Distant floating islets
+for (let i = 0; i < 20; i++) {
+  const rnd = mulberry32(500 + i);
+  const a = rnd() * Math.PI * 2, r = 520 + rnd() * 2600;
+  const isl = buildRockIsland(12 + rnd() * 20, 0x67c75d, 1.2, 40 + i);
+  isl.position.set(Math.cos(a) * r, -40 + rnd() * 500, Math.sin(a) * r);
+  if (i % 3 === 0) { const t = buildTree(0.9); isl.add(t); }
+  worldRoot.add(isl);
+}
+
+// Clouds (built once, gently drift)
+const cloudsGroup = new THREE.Group();
+worldRoot.add(cloudsGroup);
+const cloudGeo = new THREE.SphereGeometry(1, 14, 10);
+const cloudMatSoft = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1.0, transparent: true, opacity: 0.86, depthWrite: false });
+function buildCloudBank(cx, cy, cz, scale, seed) {
+  const rnd = mulberry32(seed);
+  const g = new THREE.Group();
+  g.position.set(cx, cy, cz);
+  const n = 4 + Math.floor(rnd() * 4);
+  for (let i = 0; i < n; i++) {
+    const r = (24 + rnd() * 24) * scale;
+    const m = new THREE.Mesh(cloudGeo, cloudMatSoft);
+    m.scale.set(r * 1.55, r * 0.62, r * 1.25);
+    m.position.set((rnd() - 0.5) * 85 * scale, (rnd() - 0.5) * 12 * scale, (rnd() - 0.5) * 55 * scale);
+    g.add(m);
+  }
+  cloudsGroup.add(g);
+}
+for (let i = 0; i < 64; i++) {
+  const rnd = mulberry32(9000 + i);
+  const a = rnd() * Math.PI * 2, r = rnd() * 4600;
+  buildCloudBank(Math.cos(a) * r, -210 - rnd() * 110, Math.sin(a) * r, 1.8 + rnd() * 1.5, 9000 + i);
+}
+for (let i = 0; i < 26; i++) {
+  const rnd = mulberry32(12000 + i);
+  const a = rnd() * Math.PI * 2, r = 900 + rnd() * 3800;
+  buildCloudBank(Math.cos(a) * r, -30 + rnd() * 620, Math.sin(a) * r, 1.0 + rnd() * 0.8, 12000 + i);
+}
+
+// God-ray light shafts (only visible on golden/sunrise hero shots)
+const rayGroup = new THREE.Group();
+for (let i = 0; i < 8; i++) {
+  const m = new THREE.Mesh(new THREE.ConeGeometry(85 + i * 18, 1700, 16, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xfff1c2, transparent: true, opacity: 0.028, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+  m.position.set(-650 + i * 160, 420, -650 + i * 50);
+  m.rotation.z = -0.45;
+  rayGroup.add(m);
+}
+scene.add(rayGroup);
+
+// Lightning bolts pool for storm
+const lightningGroup = new THREE.Group();
+scene.add(lightningGroup);
+function buildLightning(x, z, seed) {
+  const rnd = mulberry32(seed);
+  const pts = [];
+  let px = x, py = 1000, pz = z;
+  for (let i = 0; i < 14; i++) {
+    pts.push(new THREE.Vector3(px, py, pz));
+    px += (rnd() - 0.5) * 70; py -= 68; pz += (rnd() - 0.5) * 40;
+  }
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const bolt = new THREE.Mesh(new THREE.TubeGeometry(curve, 36, 2.4, 6, false), new THREE.MeshBasicMaterial({ color: 0xf3e8ff }));
+  lightningGroup.add(bolt);
+}
+for (let i = 0; i < 9; i++) buildLightning(-1000 + i * 260, -700 - (i % 3) * 320, 77 + i);
+lightningGroup.visible = false;
+
+// ============================================================
+// CREATURE FACTORY + POOL (no per-frame geometry allocation!)
+// ============================================================
+const SPECIES = {
+  zephyr_finch: { name: 'Zephyr Finch', kind: 'bird', body: 0x52d694, wing: 0xa8f5c8, rarityHex: 0xc8d2e1, scale: 1.4 },
+  cloud_gull: { name: 'Cloud Gull', kind: 'bird', body: 0xf4f8ff, wing: 0xc9ddff, rarityHex: 0xc8d2e1, scale: 1.5 },
+  breeze_fox: { name: 'Breeze Fox', kind: 'beast', body: 0xf59e42, wing: 0xffe1af, rarityHex: 0x6ee682, scale: 1.5 },
+  mist_pegasus: { name: 'Mist Pegasus', kind: 'beast', body: 0xeaf2ff, wing: 0xa5d4ff, rarityHex: 0x6ee682, scale: 2.2, horn: true },
+  storm_hawk: { name: 'Storm Hawk', kind: 'bird', body: 0x4a5491, wing: 0x9f7bff, rarityHex: 0x50aaff, scale: 2.4 },
+  aether_kirin: { name: 'Aether Kirin', kind: 'beast', body: 0x56e6d4, wing: 0xffffff, rarityHex: 0xb969ff, scale: 2.4, horn: true },
+  sun_gryphon: { name: 'Sun Gryphon', kind: 'beast', body: 0xf5a623, wing: 0xffe27a, rarityHex: 0xffc032, scale: 2.9 },
+  thunder_roc: { name: 'Thunder Roc', kind: 'bird', body: 0x5b3fd6, wing: 0xc07cff, rarityHex: 0x50aaff, scale: 3.1 },
+  ember_phoenix: { name: 'Ember Phoenix', kind: 'bird', body: 0xf53b1f, wing: 0xffb81c, rarityHex: 0xb969ff, scale: 3.3 },
+  prism_dragon: { name: 'Prism Dragon', kind: 'dragon', body: 0x18b5ff, wing: 0xe85fff, rarityHex: 0xffc032, scale: 3.3 },
+  astro_drake: { name: 'Astro Drake', kind: 'dragon', body: 0x2a1f5c, wing: 0x47e0ff, rarityHex: 0x6ef5ff, scale: 3.5 },
+  celestial_leviathan: { name: 'Celestial Leviathan', kind: 'dragon', body: 0x16a8ff, wing: 0x7ef7ff, rarityHex: 0xffc032, scale: 5.6 },
+  astral_wyrm: { name: 'Astral Wyrm', kind: 'dragon', body: 0x5b21d8, wing: 0xe14fff, rarityHex: 0x6ef5ff, scale: 5.2 },
+  eternity_seraph: { name: 'Eternity Seraph', kind: 'bird', body: 0xfff0b8, wing: 0xffc933, rarityHex: 0x6ef5ff, scale: 4.8 },
+};
+
+function wingGeo(span, chord, sweep, isBird) {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, -chord * 0.42);
+  shape.quadraticCurveTo(span * 0.35, -chord * (isBird ? 0.58 : 0.75), span * 0.82, -chord * 0.18 - sweep);
+  shape.lineTo(span, -chord * 0.04 - sweep);
+  if (isBird) {
+    shape.lineTo(span * 0.93, chord * 0.18 - sweep);
+    shape.lineTo(span * 0.84, chord * 0.15 - sweep * 0.85);
+    shape.lineTo(span * 0.78, chord * 0.34 - sweep * 0.8);
+  } else {
+    shape.lineTo(span * 0.76, chord * 0.22 - sweep);
+    shape.lineTo(span * 0.54, chord * 0.36 - sweep * 0.6);
+    shape.lineTo(span * 0.34, chord * 0.50 - sweep * 0.3);
+  }
+  shape.lineTo(0, chord * 0.48);
+  shape.closePath();
+  const geo = new THREE.ShapeGeometry(shape, 6);
+  geo.rotateX(Math.PI / 2);
+  return geo;
+}
+
+function buildCreatureModel(spec) {
+  const root = new THREE.Group();
+  const kind = spec.kind || 'dragon';
+  const scale = spec.scale || 1;
+
+  const bodyMat = new THREE.MeshStandardMaterial({ color: spec.body, roughness: 0.42, metalness: 0.12, emissive: spec.body, emissiveIntensity: 0.06 });
+  const wingMat = new THREE.MeshStandardMaterial({ color: spec.wing, roughness: 0.45, emissive: spec.wing, emissiveIntensity: 0.14, side: THREE.DoubleSide });
+  const accentMat = new THREE.MeshStandardMaterial({ color: spec.wing, roughness: 0.4, emissive: spec.wing, emissiveIntensity: 0.22 });
+  const hornMat = new THREE.MeshStandardMaterial({ color: 0xfff2cc, roughness: 0.25, metalness: 0.45, emissive: spec.rarityHex, emissiveIntensity: 0.18 });
+  const hoofMat = new THREE.MeshStandardMaterial({ color: 0x6b4b2a, roughness: 0.4, metalness: 0.5 });
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0b1224 });
+  const eyeShine = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+  const rig = new THREE.Group();
+  rig.scale.setScalar(scale);
+  root.add(rig);
+
+  let tailSegs = [], legs = [], tailGroup = null;
+  const head = new THREE.Group();
+
+  if (kind === 'dragon') {
+    const t1 = part(GEO.capsule, bodyMat, rig, 2.4, 3.2, 2.4, 0, 0, 0);
+    t1.rotation.x = Math.PI / 2;
+    const b1 = part(GEO.capsule, accentMat, rig, 1.9, 2.8, 1.9, 0, -0.9, -0.3);
+    b1.rotation.x = Math.PI / 2;
+    const neck = part(GEO.cyl, bodyMat, rig, 1.9, 5.0, 1.5, 0, 1.6, -6.2); neck.rotation.x = -0.6;
+    head.position.set(0, 3.3, -8.6); rig.add(head);
+    part(GEO.box, bodyMat, head, 2.9, 2.3, 4.4, 0, 0, -0.9);
+    part(GEO.box, accentMat, head, 2.1, 0.9, 3.4, 0, -1.15, -1.1);
+    for (const s of [-1, 1]) {
+      const h = part(GEO.cone, hornMat, head, 0.42, 4.4, 0.42, s * 1.0, 1.8, 0.4);
+      h.rotation.x = -0.85; h.rotation.z = -s * 0.25;
+      part(GEO.sphere, eyeMat, head, 0.36, 0.36, 0.36, s * 1.46, 0.3, -1.9, false);
+      part(GEO.sphere, eyeShine, head, 0.16, 0.16, 0.16, s * 1.66, 0.4, -2.1, false);
+    }
+    for (let i = 0; i < 7; i++) {
+      const sp = part(GEO.cone, hornMat, rig, 0.5, 2.2, 0.5, 0, 2.6, -4 + i * 1.9);
+      sp.rotation.x = -0.35;
+    }
+    let prev = rig;
+    for (let i = 0; i < 6; i++) {
+      const seg = new THREE.Group();
+      seg.position.set(0, i === 0 ? -0.2 : 0, i === 0 ? 6.4 : 2.5);
+      const r = 1.75 * (1 - i * 0.13);
+      const c = part(GEO.cyl, bodyMat, seg, r, 2.7, r * 0.78, 0, 0, 1.25);
+      c.rotation.x = Math.PI / 2;
+      if (i === 5) { const f = part(GEO.cone, accentMat, seg, 1.8, 4.2, 0.4, 0, 0.2, 3.2); f.rotation.x = Math.PI / 2; }
+      prev.add(seg); prev = seg; tailSegs.push(seg);
+    }
+  } else if (kind === 'bird') {
+    const b = part(GEO.sphere, bodyMat, rig, 2.5, 2.5, 5.2, 0, 0, 0); void b;
+    const neck = part(GEO.cyl, bodyMat, rig, 1.5, 3.2, 1.9, 0, 1.2, -4.5); neck.rotation.x = -0.7;
+    head.position.set(0, 2.4, -5.8); rig.add(head);
+    part(GEO.sphere, bodyMat, head, 1.55, 1.55, 1.95, 0, 0, 0);
+    const beak = part(GEO.cone, hornMat, head, 0.6, 2.4, 0.6, 0, -0.1, -2.1);
+    beak.rotation.x = -Math.PI / 2;
+    for (const s of [-1, 1]) {
+      part(GEO.sphere, eyeMat, head, 0.32, 0.32, 0.32, s * 1.25, 0.35, -0.75, false);
+      part(GEO.sphere, eyeShine, head, 0.13, 0.13, 0.13, s * 1.44, 0.44, -0.9, false);
+    }
+    for (let i = 0; i < 3; i++) {
+      const cr = part(GEO.cone, accentMat, head, 0.32, 3.2 - i * 0.5, 0.32, 0, 1.8, 0.5 + i * 0.5);
+      cr.rotation.x = -0.75 + i * 0.2;
+    }
+    tailGroup = new THREE.Group(); tailGroup.position.set(0, 0.3, 4.2); rig.add(tailGroup);
+    for (let i = -3; i <= 3; i++) {
+      const f = part(GEO.box, wingMat, tailGroup, 0.9, 0.14, 5.8, i * 0.72, 0, 2.6);
+      f.rotation.y = i * 0.12;
+    }
+  } else {
+    const torso = part(GEO.capsule, bodyMat, rig, 2.3, 3.0, 2.3, 0, 0, 0); torso.rotation.x = Math.PI / 2;
+    part(GEO.sphere, bodyMat, rig, 2.4, 2.5, 2.5, 0, 0.3, -3.4);
+    const neck = part(GEO.cyl, bodyMat, rig, 1.8, 5.0, 1.4, 0, 2.5, -5.0); neck.rotation.x = -0.62;
+    for (let i = 0; i < 5; i++) {
+      const m = part(GEO.box, accentMat, rig, 0.6, 1.8, 1.2, 0, 2.2 + i * 0.68, -3.5 - i * 0.68);
+      m.rotation.x = -0.5;
+    }
+    head.position.set(0, 4.8, -6.8); rig.add(head);
+    const sk = part(GEO.box, bodyMat, head, 2.0, 2.0, 3.2, 0, 0, -0.5); sk.rotation.x = 0.22;
+    part(GEO.box, accentMat, head, 1.5, 1.3, 2.1, 0, -0.5, -2.3);
+    if (spec.horn) { const hn = part(GEO.cone, hornMat, head, 0.36, 4.6, 0.36, 0, 2.1, -1.2); hn.rotation.x = -0.45; }
+    for (const s of [-1, 1]) {
+      part(GEO.cone, bodyMat, head, 0.38, 1.4, 0.38, s * 0.75, 1.35, 0.4);
+      part(GEO.sphere, eyeMat, head, 0.28, 0.28, 0.28, s * 1.02, 0.22, -0.9, false);
+      part(GEO.sphere, eyeShine, head, 0.12, 0.12, 0.12, s * 1.16, 0.3, -1.05, false);
+    }
+    for (const [lx, lz] of [[-1.45, -3.2], [1.45, -3.2], [-1.45, 3.2], [1.45, 3.2]]) {
+      const hip = new THREE.Group(); hip.position.set(lx, -1.6, lz); rig.add(hip);
+      part(GEO.cyl, bodyMat, hip, 0.52, 4.2, 0.42, 0, -2.0, 0);
+      part(GEO.cyl, hoofMat, hip, 0.5, 0.7, 0.5, 0, -4.2, 0);
+      legs.push(hip);
+    }
+    tailGroup = new THREE.Group(); tailGroup.position.set(0, 0.9, 5.2); rig.add(tailGroup);
+    for (let i = 0; i < 4; i++) {
+      const ft = part(GEO.box, accentMat, tailGroup, 0.85 - i * 0.14, 3.8, 0.45, (i - 1.5) * 0.42, -1.6, 0.7 + i * 0.28);
+      ft.rotation.x = 0.45;
+    }
+  }
+
+  const wings = [];
+  const innerSpan = kind === 'dragon' ? 13 : 12;
+  const innerChord = kind === 'dragon' ? 10 : 8.5;
+  for (const side of [-1, 1]) {
+    const shoulder = new THREE.Group();
+    shoulder.position.set(side * 1.9, 1.7, -1.5);
+    rig.add(shoulder);
+    const wrap = new THREE.Group();
+    if (side < 0) wrap.scale.x = -1;
+    shoulder.add(wrap);
+    const innerM = new THREE.Mesh(wingGeo(innerSpan, innerChord, 3.2, kind === 'bird'), wingMat);
+    innerM.castShadow = true; innerM.receiveShadow = true;
+    wrap.add(innerM);
+    const elbow = new THREE.Group();
+    elbow.position.set(innerSpan * 0.96, 0, -2.9);
+    wrap.add(elbow);
+    const outerM = new THREE.Mesh(wingGeo(innerSpan * 1.02, innerChord * 0.8, 6.2, kind === 'bird'), wingMat);
+    outerM.position.set(0, -0.04, 2.0);
+    outerM.castShadow = true;
+    elbow.add(outerM);
+    // gold/bone wing spar line
+    const spar = part(GEO.cyl8, hornMat, wrap, 0.2, innerSpan, 0.2, innerSpan * 0.48, 0.08, -4.0, false);
+    spar.rotation.z = Math.PI / 2; spar.rotation.y = 0.16;
+    wings.push({ shoulder, elbow, side });
+  }
+
+  const aura = makeGlowSprite(spec.rarityHex, 40 * scale, 0.32);
+  root.add(aura);
+
+  root.userData = { rig, wings, kind, tailSegs, legs, tailGroup, head, aura, bodyMat, wingMat, accentMat, baseBody: new THREE.Color(spec.body), baseWing: new THREE.Color(spec.wing) };
+  return root;
+}
+
+function poseCreature(obj, t, intensity = 1.0) {
+  const kind = obj.userData.kind;
+  const ph = t * (kind === 'dragon' ? 5.0 : kind === 'bird' ? 8.2 : 6.2);
+  for (const w of obj.userData.wings) {
+    w.shoulder.rotation.z = w.side * Math.sin(ph) * 0.58 * intensity;
+    w.elbow.rotation.z = w.side * Math.sin(ph - 0.85) * 0.48 * intensity;
+  }
+  obj.userData.tailSegs.forEach((seg, i) => {
+    seg.rotation.y = Math.sin(t * 3.5 - i * 0.6) * 0.14;
+    seg.rotation.x = Math.sin(t * 2.5 - i * 0.4) * 0.06;
+  });
+  obj.userData.legs.forEach((hip, i) => {
+    const off = (i === 0 || i === 3) ? 0 : Math.PI;
+    hip.rotation.x = Math.sin(ph * 1.4 + off) * 0.42;
+  });
+  if (obj.userData.tailGroup) obj.userData.tailGroup.rotation.y = Math.sin(t * 4) * 0.2;
+}
+
+// Pool management per frame
+const actorPools = new Map();
+const actorLayer = new THREE.Group();
+scene.add(actorLayer);
+let poolCursors = new Map();
+let activeActors = [];
+
+function spawnActor(speciesId, overrides = {}) {
+  const base = SPECIES[speciesId] || SPECIES.mist_pegasus;
+  const spec = { ...base, ...overrides };
+  const key = speciesId;
+  if (!actorPools.has(key)) actorPools.set(key, []);
+  const list = actorPools.get(key);
+  const idx = poolCursors.get(key) || 0;
+  poolCursors.set(key, idx + 1);
+  let obj;
+  if (idx < list.length) {
+    obj = list[idx];
+  } else {
+    obj = buildCreatureModel(spec);
+    list.push(obj);
+    actorLayer.add(obj);
+  }
+  obj.visible = true;
+  obj.scale.setScalar(1);
+  obj.rotation.set(0, 0, 0);
+  // reset materials each frame (supports prismatic rainbow override cleanly)
+  const ud = obj.userData;
+  ud.bodyMat.color.copy(ud.baseBody); ud.bodyMat.emissive.copy(ud.baseBody); ud.bodyMat.emissiveIntensity = 0.06;
+  ud.wingMat.color.copy(ud.baseWing); ud.wingMat.emissive.copy(ud.baseWing); ud.wingMat.emissiveIntensity = 0.14;
+  ud.accentMat.color.copy(ud.baseWing); ud.accentMat.emissive.copy(ud.baseWing);
+  ud.aura.material.color.setHex(spec.rarityHex);
+  ud.aura.material.opacity = 0.32;
+  activeActors.push(obj);
+  return obj;
+}
+function flushActors() {
+  for (const list of actorPools.values()) {
+    for (const o of list) o.visible = false;
+  }
+  activeActors = [];
+  poolCursors = new Map();
+}
+function clearActors() {
+  for (const list of actorPools.values()) {
+    for (const o of list) o.visible = false;
+  }
+  activeActors = [];
+  poolCursors = new Map();
+}
+
+// Player actor pool
+const players = [];
+function spawnPlayer() {
+  let p = players.find(x => !x.visible);
+  if (!p) {
+    p = new THREE.Group();
+    const skin = cachedMat(0xf2c14e, { roughness: 0.6 });
+    const jacket = cachedMat(0x0ea5e9, { roughness: 0.5, emissive: 0x0284c7, ei: 0.12 });
+    const shirt = cachedMat(0x1e3a8a, { roughness: 0.6 });
+    const pants = cachedMat(0x1e293b, { roughness: 0.75 });
+    const hair = cachedMat(0x2b1a10, { roughness: 0.8 });
+    part(GEO.box, jacket, p, 2.1, 2.3, 1.1, 0, 3.4, 0);
+    part(GEO.box, shirt, p, 2.0, 0.5, 1.12, 0, 2.3, 0);
+    part(GEO.box, skin, p, 1.38, 1.38, 1.38, 0, 5.25, 0);
+    part(GEO.box, hair, p, 1.46, 0.46, 1.46, 0, 5.88, 0.02);
+    part(GEO.box, MAT.cyanGlow, p, 1.46, 0.32, 0.18, 0, 5.35, -0.7, false);
+    part(GEO.box, pants, p, 0.86, 2.2, 0.98, -0.52, 1.1, 0);
+    part(GEO.box, pants, p, 0.86, 2.2, 0.98, 0.52, 1.1, 0);
+    const armL = part(GEO.box, jacket, p, 0.78, 2.3, 0.8, -1.4, 3.6, -0.7); armL.rotation.x = -1.25;
+    const armR = part(GEO.box, jacket, p, 0.78, 2.3, 0.8, 1.25, 3.6, -0.75); armR.rotation.x = -1.3;
+    const gun = new THREE.Group(); gun.position.set(0.5, 3.95, -1.8);
+    part(GEO.box, MAT.gunMetal, gun, 0.55, 0.75, 4.6, 0, 0, 0);
+    part(GEO.box, MAT.darkMetal, gun, 0.42, 0.42, 3.8, 0, 0.12, -3.8);
+    part(GEO.box, MAT.cyanGlow, gun, 0.52, 0.3, 2.6, 0, 0.05, -1.2, false);
+    const optic = part(GEO.cyl, MAT.darkMetal, gun, 0.34, 2.2, 0.34, 0, 0.72, -0.4);
+    optic.rotation.x = Math.PI / 2;
+    part(GEO.box, MAT.gunMetal, gun, 0.5, 1.0, 1.5, 0, -0.45, 1.3);
+    const muzzle = makeGlowSprite(0x7ef4ff, 8, 0);
+    muzzle.position.set(0, 0.12, -6.0);
+    gun.add(muzzle);
+    p.add(gun);
+    p.userData.gun = gun;
+    p.userData.muzzle = muzzle;
+    actorLayer.add(p);
+    players.push(p);
+  }
+  p.visible = true;
+  p.rotation.set(0, 0, 0);
+  p.userData.muzzle.material.opacity = 0;
+  activeActors.push(p);
+  return p;
+}
+
+// ============================================================
+// VFX POOLS (reusable geometries/materials per instance)
+// ============================================================
+const vfxLayer = new THREE.Group();
+scene.add(vfxLayer);
+const tracerPool = [], ringPool = [], burstPool = [], orbPool = [];
+let vfxTracers = [], vfxRings = [], vfxBursts = [], vfxOrbs = [], vfxGlows = [];
+const glowPool = [];
+
+function resetVFX() {
+  for (const m of tracerPool) m.visible = false;
+  for (const r of ringPool) r.visible = false;
+  for (const b of burstPool) { b.group.visible = false; b.mat.opacity = 0; }
+  for (const o of orbPool) o.visible = false;
+  for (const g of glowPool) g.visible = false;
+  vfxTracers = []; vfxRings = []; vfxBursts = []; vfxOrbs = []; vfxGlows = [];
+}
+
+const unitCylGeo = (() => {
+  const g = new THREE.CylinderGeometry(1, 1.5, 1, 10, 1, true);
+  g.translate(0, 0.5, 0);
+  g.rotateX(Math.PI / 2);
+  return g;
+})();
+
+function drawTracer(from, to, colorHex, thickness = 1.6, opacity = 1) {
+  let m = vfxTracers.find(x => !x.mesh.visible);
+  if (!m) {
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+    const mesh = new THREE.Mesh(unitCylGeo, mat);
+    const haloMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false });
+    const halo = new THREE.Mesh(unitCylGeo, haloMat);
+    halo.scale.set(3.2, 3.2, 1);
+    mesh.add(halo);
+    vfxLayer.add(mesh);
+    m = { mesh, halo, mat, haloMat };
+    tracerPool.push(m.mesh); vfxTracers.push(m);
+  }
+  const len = from.distanceTo(to);
+  m.mesh.visible = true;
+  m.mat.color.setHex(colorHex); m.mat.opacity = opacity;
+  m.haloMat.color.setHex(colorHex); m.haloMat.opacity = opacity * 0.28;
+  m.mesh.position.copy(from);
+  m.mesh.scale.set(thickness, thickness, len);
+  m.mesh.lookAt(to);
+  return m;
+}
+
+function drawRing(pos, radius, colorHex, opacity, normal = null) {
+  let r = ringPool.find(x => !x.visible);
+  if (!r) {
+    const mesh = new THREE.Mesh(GEO.ring, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+    vfxLayer.add(mesh);
+    ringPool.push(mesh);
+    r = mesh;
+  }
+  r.visible = true;
+  r.material.color.setHex(colorHex); r.material.opacity = opacity;
+  r.position.copy(pos);
+  r.scale.set(radius, radius, 1);
+  if (normal) r.lookAt(pos.clone().add(normal)); else r.rotation.set(-Math.PI / 2, 0, 0);
+  return r;
+}
+
+const burstGeo = GEO.octa;
+function drawBurst(pos, colorHex, count, spread, tAge, seed, size = 1.4) {
+  let b = burstPool.find(x => !x.group.visible);
+  if (!b) {
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true });
+    const group = new THREE.Group();
+    const items = [];
+    const rndInit = mulberry32(999);
+    for (let i = 0; i < 120; i++) {
+      const m = new THREE.Mesh(burstGeo, mat);
+      group.add(m);
+      const u = rndInit() * 2 - 1, th = rndInit() * Math.PI * 2;
+      const rr = Math.sqrt(Math.max(0, 1 - u * u));
+      items.push({ vx: rr * Math.cos(th), vy: u, vz: rr * Math.sin(th), mag: 0.45 + rndInit() * 0.8, s: 0.5 + rndInit(), rx: rndInit() * 6, ry: rndInit() * 6 });
+    }
+    vfxLayer.add(group);
+    b = { group, mat, items };
+    burstPool.push(b);
+  }
+  b.group.visible = true;
+  b.group.position.copy(pos);
+  b.mat.color.setHex(colorHex);
+  b.mat.opacity = Math.max(0, Math.min(1, (1 - tAge) * 1.2));
+  const n = Math.min(count, b.items.length);
+  b.items.forEach((it, i) => {
+    const m = b.group.children[i];
+    if (i >= n || tAge >= 1) { m.visible = false; return; }
+    m.visible = true;
+    const dist = Math.sqrt(Math.max(0, tAge)) * 1.55 * spread * it.mag;
+    m.position.set(it.vx * dist, it.vy * dist - tAge * tAge * spread * 0.32, it.vz * dist);
+    const s = size * it.s * Math.max(0.01, 1 - tAge * 0.85);
+    m.scale.setScalar(s);
+    m.rotation.set(it.rx + tAge * 6, it.ry + tAge * 5, 0);
+  });
+  return b;
+}
+
+function drawOrb(pos, radius, colorHex, opacity) {
+  let o = orbPool.find(x => !x.visible);
+  if (!o) {
+    o = new THREE.Mesh(GEO.sphere, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    vfxLayer.add(o);
+    orbPool.push(o);
+  }
+  o.visible = true;
+  o.material.color.setHex(colorHex); o.material.opacity = opacity;
+  o.position.copy(pos); o.scale.setScalar(radius);
+  return o;
+}
+
+function drawGlow(pos, size, colorHex, opacity) {
+  let g = glowPool.find(x => !x.visible);
+  if (!g) {
+    g = makeGlowSprite(colorHex, 100, 0.8);
+    vfxLayer.add(g); glowPool.push(g);
+  }
+  g.visible = true;
+  g.material.color.setHex(colorHex); g.material.opacity = opacity;
+  g.position.copy(pos); g.scale.set(size, size, 1);
+  return g;
+}
+
+// Gold coin geometry pool
+const coinPool = [];
+function drawCoins(center, count, t) {
+  const rnd = mulberry32(4242);
+  for (let i = 0; i < count; i++) {
+    let m = coinPool.find(x => !x.visible);
+    if (!m) {
+      m = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.35, 14), MAT.gold);
+      m.castShadow = true;
+      vfxLayer.add(m); coinPool.push(m);
+    }
+    m.visible = true;
+    const phase = ((t * 0.75 + i / count) % 1);
+    const ox = (rnd() - 0.5) * 120, oz = (rnd() - 0.5) * 90;
+    m.position.set(center.x + ox, center.y + 8 + phase * 32, center.z + oz);
+    m.rotation.set(Math.PI / 2 + Math.sin(t * 3 + i) * 0.2, t * 4 + i, 0);
+    m.scale.setScalar(Math.sin(phase * Math.PI));
+  }
+}
+
+// ============================================================
+// Lighting moods
+// ============================================================
+function setLightingMood(mood, flash = 0) {
+  if (mood === 'golden') {
+    skyMat.uniforms.topColor.value.set('#1e5cd6');
+    skyMat.uniforms.midColor.value.set('#4ea8ff');
+    skyMat.uniforms.botColor.value.set('#ffe9b3');
+    skyMat.uniforms.sunColor.value.set('#fff3c4');
+    hemi.color.set('#d8f0ff'); hemi.groundColor.set('#5a6288'); hemi.intensity = 1.1;
+    sunLight.color.set('#ffe2a8'); sunLight.intensity = 2.7;
+    sunLight.position.set(-260, 420, 180);
+    scene.fog.color.set('#bfe0fb'); scene.fog.density = 0.00042;
+    renderer.toneMappingExposure = 1.04;
+  } else if (mood === 'dramatic') {
+    skyMat.uniforms.topColor.value.set('#0b1f52');
+    skyMat.uniforms.midColor.value.set('#2456c4');
+    skyMat.uniforms.botColor.value.set('#e88b2e');
+    skyMat.uniforms.sunColor.value.set('#fde68a');
+    hemi.color.set('#a5c8ff'); hemi.groundColor.set('#1e1b4b'); hemi.intensity = 0.95;
+    sunLight.color.set('#fcd34d'); sunLight.intensity = 3.2;
+    sunLight.position.set(-320, 240, 120);
+    scene.fog.color.set('#4b6fa5'); scene.fog.density = 0.00032;
+    renderer.toneMappingExposure = 1.02;
+  } else if (mood === 'storm') {
+    skyMat.uniforms.topColor.value.set('#160b36');
+    skyMat.uniforms.midColor.value.set('#4c1d95');
+    skyMat.uniforms.botColor.value.set('#a21caf');
+    skyMat.uniforms.sunColor.value.set('#e9d5ff');
+    hemi.color.set('#c084fc'); hemi.groundColor.set('#2e1065'); hemi.intensity = 0.85 + flash * 2.5;
+    sunLight.color.set('#d8b4fe'); sunLight.intensity = 2.2 + flash * 7.0;
+    sunLight.position.set(150, 500, -200);
+    scene.fog.color.set('#3b1378'); scene.fog.density = 0.00042;
+    renderer.toneMappingExposure = 1.12 + flash * 0.2;
+  } else if (mood === 'sunrise') {
+    skyMat.uniforms.topColor.value.set('#0284c7');
+    skyMat.uniforms.midColor.value.set('#60c5fa');
+    skyMat.uniforms.botColor.value.set('#fde8b8');
+    skyMat.uniforms.sunColor.value.set('#fffbeb');
+    hemi.color.set('#e0f2fe'); hemi.groundColor.set('#64748b'); hemi.intensity = 1.2;
+    sunLight.color.set('#fef3c7'); sunLight.intensity = 3.0;
+    sunLight.position.set(-200, 380, 260);
+    scene.fog.color.set('#bfe8ff'); scene.fog.density = 0.00036;
+    renderer.toneMappingExposure = 1.08;
+  }
+}
+
+// ============================================================
+// Helpers for UI & camera
+// ============================================================
+const $ = (id) => document.getElementById(id);
+const fxCtx = $('fx').getContext('2d');
+const hitPopEls = [];
+for (let i = 0; i < 8; i++) {
+  const el = document.createElement('div'); el.className = 'pop';
+  $('hitPops').appendChild(el); hitPopEls.push(el);
+}
+
+function resetOverlays() {
+  for (const id of ['eyebrowWrap', 'bigWrap', 'subWrap', 'titleCard', 'scope', 'revealBox', 'eventBanner', 'coinHud', 'titleShade']) {
+    const el = $(id); if (el) el.style.opacity = 0;
+  }
+  $('cbarTop').style.opacity = 1;
+  $('cbarBot').style.opacity = 1;
+  $('revealBox').style.transform = 'translateX(-50%) scale(1)';
+  $('scopeInText').parentElement.style.display = 'none';
+  $('scopeOutText').parentElement.style.display = 'none';
+  $('logoMain').innerHTML = VERTICAL ? 'SNIPE A<br/>MOUNT' : 'SNIPE A MOUNT';
+  for (const el of hitPopEls) el.style.opacity = 0;
+  fxCtx.clearRect(0, 0, W, H);
+}
+function place(elId, yPx, opacity, scale = 1) {
+  const el = $(elId);
+  if (!el) return;
+  el.style.top = yPx + 'px';
+  el.style.opacity = opacity;
+  el.style.transform = `translateX(-50%) scale(${scale})`;
+}
+// Note: bigWrap & subWrap elements don't exist in DOM by default — create them once:
+(function ensureTextEls() {
+  const hud = $('hud');
+  const bigW = document.createElement('div'); bigW.id = 'bigWrap'; bigW.className = 'ov'; bigW.style.fontSize = VERTICAL ? '44px' : '62px';
+  const subW = document.createElement('div'); subW.id = 'subWrap'; subW.className = 'ov';
+  const bigInner = document.createElement('span'); bigInner.id = 'bigInner'; bigInner.className = 'pill-bg'; bigInner.style.fontSize = 'inherit';
+  bigW.appendChild(bigInner); bigW.style.background = 'transparent'; bigW.style.padding = '0';
+  // make bigInner text glow & clean backing via text-shadow only + slight dark pill
+  bigInner.style.background = 'rgba(5,12,28,0.72)';
+  bigInner.style.borderRadius = '18px';
+  bigInner.style.padding = '12px 38px';
+  bigInner.style.display = 'inline-block';
+  const subInner = document.createElement('span'); subInner.id = 'subInner'; subInner.className = 'pill-bg';
+  subW.appendChild(subInner);
+  hud.appendChild(bigW); hud.appendChild(subW);
+})();
+
+function easeInOut(x) { x = Math.max(0, Math.min(1, x)); return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
+function easeOut(x) { x = Math.max(0, Math.min(1, x)); return 1 - Math.pow(1 - x, 3); }
+function lerp(a, b, u) { return a + (b - a) * u; }
+function vLerp(a, b, u) { return a.clone().lerp(b, u); }
+function lerpVec(a, b, u) { return a.clone().lerp(b, u); }
+
+function fovForMode(fov16Vertical) {
+  if (!VERTICAL) return fov16Vertical;
+  const fovH = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov16Vertical) / 2) * (1920 / 1080));
+  return THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(fovH / 2) / (W / H)));
+}
+
+function screenPoint(nx, ny, dist) {
+  const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  const local = new THREE.Vector3((nx - 0.5) * 2 * tanV * (W / H) * dist, (0.5 - ny) * 2 * tanV * dist, -dist);
+  return camera.localToWorld(local);
+}
+
+function setCam(pos, look, fov, roll = 0, shake = 0) {
+  camera.position.copy(pos);
+  camera.lookAt(look);
+  if (shake > 0) {
+    // deterministic pseudo-shake from frame-quantized time
+    const q = Math.floor(simTGlobal * 60);
+    const r = mulberry32(q * 31 + 7);
+    camera.position.x += (r() - 0.5) * shake;
+    camera.position.y += (r() - 0.5) * shake;
+  }
+  if (roll !== 0) camera.rotateZ(roll);
+  camera.fov = fovForMode(fov);
+  camera.aspect = W / H;
+  camera.updateProjectionMatrix();
+}
+
+function speedLines(amount, color = '#ffffff', tOff = 0) {
+  if (amount <= 0.01) return;
+  const cx = W / 2, cy = H / 2, R = Math.hypot(cx, cy);
+  fxCtx.save();
+  fxCtx.strokeStyle = color;
+  fxCtx.lineCap = 'round';
+  for (let i = 0; i < 110; i++) {
+    const a = i * 2.39996 + tOff * 3.0;
+    const j = ((i * 73) % 100) / 100;
+    const r0 = R * (0.28 + j * 0.34), r1 = R * (0.85 + j * 0.25);
+    fxCtx.globalAlpha = amount * 0.65;
+    fxCtx.lineWidth = (i % 4 === 0 ? 4 : 2) * (W / 1920 + 0.4);
+    fxCtx.beginPath();
+    fxCtx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+    fxCtx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+    fxCtx.stroke();
+  }
+  fxCtx.restore();
+}
+function screenFlash(alpha, color = '255,255,255') {
+  if (alpha <= 0.005) return;
+  fxCtx.fillStyle = `rgba(${color},${Math.min(1, alpha)})`;
+  fxCtx.fillRect(0, 0, W, H);
+}
+
+let simTGlobal = 0;
+
+// Ring flight path helper (matches skyRings placement)
+function ringPosAt(f) {
+  const uu = Math.max(0, Math.min(1, f));
+  return new THREE.Vector3(-60 + Math.sin(uu * Math.PI * 1.1) * 240, 80 + uu * 380, -150 - uu * 1550);
+}
+
+
+// First-person rifle viewmodel (built once, reused)
+let fpGunObj = null;
+function getFPGun() {
+  if (fpGunObj) return fpGunObj;
+  const g = new THREE.Group();
+  part(GEO.box, MAT.gunMetal, g, 0.22, 0.28, 2.2, 0, 0, 0, false);
+  part(GEO.box, MAT.darkMetal, g, 0.17, 0.17, 1.8, 0, 0.06, -1.75, false);
+  part(GEO.box, MAT.cyanGlow, g, 0.24, 0.1, 1.3, 0, 0.02, -0.45, false);
+  // scope optic on top
+  const sc = part(GEO.cyl, MAT.darkMetal, g, 0.13, 1.05, 0.13, 0, 0.29, -0.25, false);
+  sc.rotation.x = Math.PI / 2;
+  const lens = part(GEO.cyl, MAT.cyanGlow, g, 0.1, 0.04, 0.1, 0, 0.29, -0.78, false); lens.rotation.x = Math.PI / 2;
+  // barrel muzzle tip ring (glowing)
+  part(GEO.cyl, MAT.cyanGlow, g, 0.14, 0.12, 0.14, 0, 0.06, -2.62, false).rotation.x = Math.PI / 2;
+  // stock + grip
+  part(GEO.box, MAT.gunMetal, g, 0.22, 0.36, 0.7, 0, -0.22, 0.85, false);
+  // cyan power core along side
+  part(GEO.box, MAT.cyanGlow, g, 0.28, 0.12, 0.8, 0, -0.06, 0.1, false);
+  // stylized glove/forearm under barrel
+  const gloveMat = cachedMat(0x0ea5e9, { roughness: 0.55 });
+  part(GEO.box, gloveMat, g, 0.22, 0.24, 0.5, -0.12, -0.22, -0.55, false);
+  part(GEO.box, gloveMat, g, 0.24, 0.26, 0.6, 0.14, -0.28, 0.5, false);
+  const muzzle = makeGlowSprite(0x7ef4ff, 0.6, 0);
+  muzzle.position.set(0, 0.06, -2.85);
+  g.add(muzzle);
+  g.userData.muzzle = muzzle;
+  g.visible = false;
+  scene.add(g);
+  fpGunObj = g;
+  return g;
+}
+
+// ============================================================
+// MASTER renderAtTime(t)
+// ============================================================
+const penSpecies = [
+  'zephyr_finch', 'cloud_gull', 'breeze_fox', 'mist_pegasus',
+  'storm_hawk', 'aether_kirin', 'sun_gryphon', 'ember_phoenix',
+  'prism_dragon', 'thunder_roc', 'celestial_leviathan', 'astral_wyrm',
+];
+
+function renderAtTime(t) {
+  simTGlobal = t;
+  if (fpGunObj && fpGunObj.visible) { fpGunObj.visible = false; }
+  clearActors();
+  resetVFX();
+  resetOverlays();
+  lightningGroup.visible = false;
+  rayGroup.visible = true;
+  skyRingsGroup.visible = false;
+  for (const c of coinPool) c.visible = false;
+
+  // Ambient cloud drift
+  skyRings.forEach((r) => { r.position.y = r.userData.baseY + Math.sin(t * 1.2 + r.userData.phase) * 3; });
+  cloudsGroup.children.forEach((c, i) => {
+    if (c.userData.baseX === undefined) { c.userData.baseX = c.position.x; c.userData.baseZ = c.position.z; }
+    c.position.x = c.userData.baseX + Math.sin(t * 0.04 + i) * 25;
+  });
+
+  const midY = VERTICAL ? 1500 : 795;     // big text default lower third
+  const subY = VERTICAL ? 1615 : 885;
+  const logoY = VERTICAL ? 470 : 215;
+  const scopeCenterY = H / 2;
+  void scopeCenterY;
+
+  // ----------------------------------------------------------
+  // SCENE 1: 0..3.8s — EPIC AERIAL REVEAL
+  // ----------------------------------------------------------
+  if (t < 3.8) {
+    setLightingMood('golden');
+    const s = easeInOut(t / 3.8);
+    const p = vLerp(new THREE.Vector3(380, 110, 420), new THREE.Vector3(175, 55, 230), s);
+    const l = vLerp(new THREE.Vector3(0, -12, -20), new THREE.Vector3(0, 8, -20), s);
+    setCam(p, l, lerp(54, 45, s), Math.sin(t * 0.7) * 0.02);
+
+    const pl = spawnPlayer();
+    pl.position.set(0, 3.1, -40);
+    pl.rotation.y = 0;
+
+    for (let i = 0; i < 7; i++) {
+      const id = i % 2 === 0 ? 'cloud_gull' : 'zephyr_finch';
+      const c = spawnActor(id);
+      const a = t * 0.22 + i * 0.9;
+      c.position.set(Math.cos(a) * 420 - 60, 75 + Math.sin(t + i) * 12 + i * 8, -480 + Math.sin(a) * 260);
+      c.lookAt(new THREE.Vector3(Math.cos(a + 0.05) * 420 - 60, c.position.y, -480 + Math.sin(a + 0.05) * 260));
+      poseCreature(c, t + i * 0.3);
+    }
+
+    $('eyebrow').textContent = 'IN A WORLD ABOVE THE CLOUDS';
+    place('eyebrowWrap', VERTICAL ? 260 : 180, t > 0.5 ? Math.min(1, (t - 0.5) * 2.2) : 0);
+  }
+  // ----------------------------------------------------------
+  // SCENE 2: 3.8..7.5s — SNIPER SCOPE: OUT OF RANGE -> UPGRADE -> IN RANGE
+  // ----------------------------------------------------------
+  else if (t < 7.5) {
+    setLightingMood('golden');
+    skyRingsGroup.visible = false;
+    const lt = t - 3.8;
+    const camPos = new THREE.Vector3(0, 9, -58);
+    // Target Sun Gryphon glides cleanly through the crosshair (no background clutter in front of it)
+    const gryPos = new THREE.Vector3(lerp(-150, 10, easeOut(Math.min(1, lt / 2.2))), lerp(120, 96, Math.min(1, lt / 3.7)), -1450 + Math.sin(lt * 0.8) * 25);
+    // after lock (lt > 1.2) target stays near crosshair with gentle drift
+    const sway = lt < 1.1 ? (1 - lt / 1.1) * 60 : 8;
+    const lookPt = gryPos.clone();
+    lookPt.x += Math.sin(lt * 2.4) * sway;
+    lookPt.y += Math.cos(lt * 1.9) * sway * 0.35;
+
+    // Tight scope zoom so gryphon fills a strong portion of the scope circle
+    const zoomT = easeOut(Math.min(1, lt / 1.0));
+    setCam(camPos, lerpVec(lookPt, gryPos, easeOut(Math.min(1, Math.max(0, (lt - 0.5) / 1.1)))), lerp(12, 5.6, zoomT));
+
+    const gry = spawnActor('sun_gryphon');
+    gry.position.copy(gryPos);
+    // face 3/4 toward camera & slightly right, banking wings visibly
+    gry.rotation.set(0, 2.35 + Math.sin(t * 0.5) * 0.12, -0.12);
+    poseCreature(gry, t, 0.9);
+
+    // Distant ambient flock placed high-left / low-right AWAY from center reticle
+    const bgSpots = [[-260, 42, -1320, 'storm_hawk'], [290, 150, -1500, 'storm_hawk']];
+    bgSpots.forEach(([x, y, z, id], i) => {
+      const b = spawnActor(id);
+      b.position.set(x + Math.sin(t * 0.4 + i) * 20, y, z);
+      b.rotation.set(0, 1.8, 0);
+      poseCreature(b, t + i);
+    });
+
+    $('scope').style.opacity = 1;
+    const dist = Math.floor(gryPos.distanceTo(camPos));
+    const upgraded = lt >= 1.85;
+    $('scopeTop').style.background = 'rgba(4,14,30,0.72)'; $('scopeTop').style.padding = '8px 24px'; $('scopeTop').style.borderRadius = '12px'; $('scopeTop').textContent = `ZOOM 12X   ·   RANGE ${(upgraded ? 1850 : 1420).toLocaleString()} STUDS   ·   TARGET ${dist.toLocaleString()}`;
+    place('scopeTop', VERTICAL ? 670 : 225, 1);
+    if (upgraded) {
+      $('scopeInText').parentElement.style.display = 'inline';
+      $('scopeInText').textContent = '✔ IN RANGE — FIRE!';
+    } else {
+      $('scopeOutText').parentElement.style.display = 'inline';
+      $('scopeOutText').textContent = '✖ OUT OF RANGE — UPGRADE RANGE';
+    }
+    place('scopeBot', VERTICAL ? 1190 : 845, 1);
+    if (upgraded && lt < 2.2) screenFlash(Math.max(0, (2.2 - lt) * 2.4), '80,255,160');
+  }
+  // ----------------------------------------------------------
+  // SCENE 3: 7.5..11.5s — CINEMATIC SNIPER SHOT: FIRE -> BULLET CAM -> IMPACT
+  // ----------------------------------------------------------
+  else if (t < 11.5) {
+    const lt = t - 7.5;
+    setLightingMood('dramatic');
+    const muzzle = new THREE.Vector3(0, 7.2, -58);
+    const impactPt = new THREE.Vector3(0, 92, -1460);
+    const hitT = 1.95; // impact at t = 9.45s
+
+    if (lt < 0.85) {
+      // FIRST-PERSON sniper shot: detailed rifle viewmodel bottom-right firing into the canyon!
+      const recoil = lt < 0.22 ? Math.sin((lt / 0.22) * Math.PI) * 0.85 : 0;
+      const camPos = new THREE.Vector3(0, 13.5, -52);
+      const gryStart = new THREE.Vector3(lerp(-70, -35, lt), 96, -1440);
+      setCam(camPos, gryStart.clone(), 52 - recoil * 2, -0.02, recoil * 2.5);
+
+      // viewmodel rifle placed in camera local space at (0.55, -0.42, -1.35)
+      const gun = getFPGun();
+      // Attach to camera so local coords (-Z forward, +X right, +Y up) work cleanly in studs
+      const kick = recoil * 0.35;
+      if (gun.parent !== camera) { camera.add(gun); scene.add(camera); }
+      gun.position.set(1.25 + kick * 0.3, -0.95 + kick * 0.4, -3.4 + kick);
+      gun.rotation.set(recoil * 0.08, -0.05, -0.03);
+      gun.scale.setScalar(1.25);
+      gun.visible = true;
+      gun.userData.muzzle.material.opacity = lt < 0.28 ? (1 - lt / 0.28) : 0;
+      gun.userData.muzzle.scale.setScalar(lt < 0.28 ? 2.4 * (1 - lt / 0.3) + 0.5 : 0.01);
+
+      const gry = spawnActor('sun_gryphon');
+      gry.position.copy(gryStart);
+      gry.rotation.set(0, 2.1, -0.12);
+      poseCreature(gry, t, 1.0);
+
+      // Full bright tracer from barrel tip out toward target
+      camera.updateMatrixWorld(true); const barrelTip = gun.localToWorld(new THREE.Vector3(0, 0.06, -2.7));
+      if (lt < 0.62) {
+        const uHead = Math.min(1, lt / 0.55);
+        const head = barrelTip.clone().lerp(gryStart, uHead);
+        const tail = barrelTip.clone().lerp(gryStart, Math.max(0, lt - 0.2) / 0.55);
+        drawTracer(tail, head, 0x7ef4ff, 0.55, Math.max(0.25, 1 - lt));
+        drawGlow(head, 14, 0xa5f3fc, 0.95);
+      }
+
+      $('bigInner').textContent = 'ONE SHOT. ONE CATCH.';
+      place('bigWrap', VERTICAL ? 1530 : 775, Math.min(1, lt * 8) * Math.min(1, Math.max(0, (0.85 - lt) * 4)));
+      speedLines(lt < 0.35 ? 0.55 : 0, '#a5f3fc', t);
+      screenFlash(lt < 0.1 ? (0.1 - lt) * 6 : 0, '200,250,255');
+    } else if (lt < hitT) {
+      // Slow-motion chase tracking the bullet right toward the gliding Gryphon!
+      const u = (lt - 0.85) / (hitT - 0.85);
+      const gryPos = new THREE.Vector3(lerp(-10, 5, u), 95, lerp(-1490, -1460, u));
+      const bulletPos = muzzle.clone().lerp(gryPos, lerp(0.78, 0.985, u));
+      // camera sits offset from bullet looking down the trajectory AT the gryphon
+      const camPos = bulletPos.clone().add(new THREE.Vector3(58 - u * 12, 22, 145));
+      setCam(camPos, gryPos.clone().add(new THREE.Vector3(0, -2, 0)), lerp(54, 38, u), -0.08 * (1 - u), 0.6);
+
+      const gry = spawnActor('sun_gryphon');
+      gry.position.copy(gryPos);
+      gry.rotation.set(0, 2.05, -0.1);
+      poseCreature(gry, t * 0.45, 1.1); // slow-mo wingbeat!
+
+      // Tracer bolt from muzzle to bullet + bright comet head
+      drawTracer(muzzle, bulletPos, 0x38bdf8, 1.5, 0.55);
+      drawTracer(bulletPos.clone().lerp(muzzle, 0.12), bulletPos, 0xe0f2fe, 2.8, 1.0);
+      drawGlow(bulletPos, 26, 0x7ef4ff, 0.85);
+      speedLines(0.45 + u * 0.45, '#7ef4ff', t);
+    } else {
+      // Impact at t=9.45s! Camera swings to a clean 3/4 hero view of the caught Gryphon inside glowing capture rings
+      const age = lt - hitT;
+      const s = easeOut(Math.min(1, age / 0.4));
+      const pos = vLerp(impactPt.clone().add(new THREE.Vector3(60, 20, 130)), impactPt.clone().add(new THREE.Vector3(95, 18, 125)), Math.min(1, age / 1.5));
+      setCam(pos, impactPt.clone().add(new THREE.Vector3(0, -8, 0)), lerp(52, 40, s), 0, age < 0.2 ? (0.2 - age) * 20 : 0);
+
+      const gry = spawnActor('sun_gryphon');
+      gry.position.copy(impactPt).add(new THREE.Vector3(0, Math.sin(t * 2) * 3, 0));
+      gry.rotation.set(0, 0.75 + age * 0.35, 0);
+      poseCreature(gry, t, 0.55);
+
+      const n1 = new THREE.Vector3(0.6, 0.15, 1).normalize();
+      drawRing(impactPt, 30 + easeOut(age / 1.2) * 230, 0x54ecff, Math.max(0, 1 - age / 1.3), n1);
+      drawRing(impactPt, 28 + easeOut(age / 1.0) * 150, 0xffd45c, Math.max(0, 1 - age / 1.1));
+      drawBurst(impactPt, 0xffd45c, 60, 170, Math.min(1, age / 1.2), 777, 2.4);
+      drawBurst(impactPt, 0x54ecff, 40, 120, Math.min(1, age / 1.0), 778, 2.0);
+      drawOrb(impactPt, 25, 0x54ecff, Math.max(0, 0.28 - age * 0.12));
+      drawGlow(impactPt, 150, 0x54ecff, Math.max(0, 0.55 - age * 0.25));
+
+      $('bigInner').textContent = '1,402 STUD SHOT!';
+      place('bigWrap', VERTICAL ? 1460 : 830, age < 0.9 ? Math.min(1, age * 10) * Math.min(1, Math.max(0, (0.9 - age) * 3)) : 0);
+      screenFlash(age < 0.14 ? (0.14 - age) * 6.5 : 0);
+    }
+  }
+  // ----------------------------------------------------------
+  // SCENE 4: 11.5..15.5s — PRISMATIC RAINBOW MUTATION REVEAL
+  // ----------------------------------------------------------
+  else if (t < 15.5) {
+    const lt = t - 11.5;
+    setLightingMood('dramatic');
+    const center = new THREE.Vector3(0, 195, -1450);
+    const a = 0.15 + Math.sin(lt * 0.35) * 0.25;
+    const camPos = new THREE.Vector3(center.x + Math.sin(a) * 180, center.y + 30, center.z + Math.cos(a) * 180);
+    setCam(camPos, center, 44);
+    const creatureScreenPos = screenPoint(0.5, VERTICAL ? 0.30 : 0.33, 210);
+    center.copy(creatureScreenPos);
+
+    const prismatic = lt >= 1.95;
+    const gry = spawnActor('sun_gryphon');
+    gry.position.copy(center).add(new THREE.Vector3(0, 8 + Math.sin(t * 2) * 4, 0));
+    gry.rotation.set(0, t * 0.6 + 0.5, Math.sin(t * 1.3) * 0.05);
+    poseCreature(gry, t, 0.85);
+
+    if (prismatic) {
+      // REAL rainbow iridescence cycling over body & wings!
+      const h = (t * 0.45) % 1;
+      const cBody = new THREE.Color().setHSL(h, 0.95, 0.62);
+      const cWing = new THREE.Color().setHSL((h + 0.18) % 1, 0.95, 0.66);
+      const cAcc = new THREE.Color().setHSL((h + 0.5) % 1, 1.0, 0.6);
+      gry.userData.bodyMat.color.copy(cBody); gry.userData.bodyMat.emissive.copy(cBody); gry.userData.bodyMat.emissiveIntensity = 0.35;
+      gry.userData.wingMat.color.copy(cWing); gry.userData.wingMat.emissive.copy(cWing); gry.userData.wingMat.emissiveIntensity = 0.5;
+      gry.userData.accentMat.color.copy(cAcc); gry.userData.accentMat.emissive.copy(cAcc); gry.userData.accentMat.emissiveIntensity = 0.45;
+      gry.userData.aura.material.color.setHSL((h + 0.1) % 1, 1, 0.7);
+      gry.userData.aura.material.opacity = 0.45;
+    }
+
+    // Rotating rainbow halo rings behind/around creature
+    for (let i = 0; i < 3; i++) {
+      const col = prismatic ? new THREE.Color().setHSL((i * 0.28 + t * 0.35) % 1, 1, 0.6).getHex() : 0xffd45c;
+      // draw torus via scaled glow ring (flat ring lying horizontally + tilted)
+      drawRing(center, 38 + i * 10, col, 0.5, new THREE.Vector3(Math.sin(i + t * 0.5) * 0.6, 1, Math.cos(i + t * 0.5) * 0.6));
+    }
+    drawBurst(center, 0xffd45c, 45, 120, Math.min(1, lt / 3.5), 101, 1.5);
+
+    const mutAge = lt - 1.95;
+    if (prismatic) {
+      [0xff6b6b, 0xffd43b, 0x51cf66, 0x22b8cf, 0x845ef7, 0xf783ac].forEach((hex, i) => {
+        drawBurst(center, hex, 18, 200, Math.min(1, Math.max(0.06, mutAge / 1.9)), 300 + i, 1.6);
+      });
+      screenFlash(mutAge < 0.12 ? (0.12 - mutAge) * 6 : 0, '255,240,255');
+      speedLines(Math.max(0, 1 - mutAge / 1.1) * 0.7, '#ffd6ff', t);
+    }
+
+    if (lt >= 0.4) {
+      const pop = lt < 0.68 ? lerp(0.85, 1, easeOut((lt - 0.4) / 0.28)) : 1;
+      const boxY = VERTICAL ? 1330 : 735;
+      $('revealBox').style.top = boxY + 'px';
+      $('revealBox').style.transform = `translateX(-50%) scale(${pop})`;
+      $('revealBox').style.opacity = Math.min(1, (lt - 0.4) * 6);
+    }
+    $('revealRarity').textContent = '★ LEGENDARY ★';
+    $('revealRarity').style.color = '#ffc032';
+    $('revealName').textContent = 'SUN GRYPHON';
+    if (!prismatic) {
+      $('revealMut').textContent = lt > 1.2 ? 'ROLLING MUTATION...' : '';
+      $('revealMut').style.color = '#cfe9ff';
+      $('revealMut').style.background = 'none'; $('revealMut').style.webkitTextFillColor = '#cfe9ff';
+      $('incomeChip').textContent = '+162 COINS / SEC';
+    } else {
+      $('revealMut').textContent = '✦ PRISMATIC · 6.0X MUTATION ✦';
+      $('revealMut').style.background = 'none';
+      $('revealMut').style.webkitBackgroundClip = 'unset';
+      $('revealMut').style.webkitTextFillColor = '#ffd86b';
+      $('revealMut').style.color = '#ffd86b';
+      $('incomeChip').textContent = '+972 COINS / SEC';
+    }
+  }
+  // ----------------------------------------------------------
+  // SCENE 5A: 15.5..18.0s — 12-ROOST AVATURY SHOWCASE
+  // ----------------------------------------------------------
+  else if (t < 18.0) {
+    const lt = t - 15.5;
+    setLightingMood('golden');
+    const s = easeInOut(lt / 2.5);
+    // High isometric-like angle looking cleanly across all 12 roost pads
+    const p = vLerp(new THREE.Vector3(75, 178, 195), new THREE.Vector3(60, 160, 178), s);
+    setCam(p, new THREE.Vector3(-3, 4, 42), VERTICAL ? 58 : 46);
+
+    penSpecies.forEach((spId, i) => {
+      const baseScale = { celestial_leviathan: 0.28, astral_wyrm: 0.32, ember_phoenix: 0.42, prism_dragon: 0.45, sun_gryphon: 0.45 }[spId] || 0.52;
+      const base = SPECIES[spId];
+      const c = spawnActor(spId, { scale: base.scale * baseScale * 2.2 });
+      // normalize all to ~same display size on pad:
+      const targetScale = ({ celestial_leviathan: 1.2, astral_wyrm: 1.25, prism_dragon: 0.8, ember_phoenix: 0.75, sun_gryphon: 0.72, thunder_roc: 0.68 }[spId]) || Math.min(1.15, base.scale * 0.42);
+      c.scale.setScalar(targetScale / base.scale);
+      void baseScale;
+      const pad = penPads[i].position;
+      c.position.set(pad.x, 6.8 + Math.sin(t * 2 + i) * 0.8, pad.z);
+      c.rotation.y = 0.3 + Math.sin(t * 0.5 + i) * 0.3;
+      poseCreature(c, t + i * 0.4, 0.75);
+    });
+    drawCoins(new THREE.Vector3(-4, 0, 40), 48, t);
+    $('coinHud').style.opacity = 1;
+    $('coinRate').textContent = '+' + Math.floor(2240 + lt * 160).toLocaleString() + ' / SEC';
+    place('coinHud', VERTICAL ? 260 : 118, 1);
+  }
+  // ----------------------------------------------------------
+  // SCENE 5B: 18.0..20.5s — MOUNT UP & TAKE OFF (front-side hero angle!)
+  // ----------------------------------------------------------
+  else if (t < 20.5) {
+    const lt = t - 18.0;
+    setLightingMood('golden');
+    const dragon = spawnActor('prism_dragon');
+    const s = easeInOut(Math.min(1, lt / 2.5));
+    // Flies toward +X and -Z diagonally (toward camera side)
+    const startP = new THREE.Vector3(-20, 4, 10);
+    const endP = new THREE.Vector3(240, 190, -180);
+    const pos = vLerp(startP, endP, s);
+    pos.y += Math.sin(Math.min(1, lt / 0.7) * Math.PI) * 14;
+    dragon.position.copy(pos);
+    const target = pos.clone().add(new THREE.Vector3(260, 186, -190).sub(startP));
+    dragon.lookAt(target);
+    dragon.rotateZ(-0.22);
+    poseCreature(dragon, t, 1.3);
+
+    dragon.updateMatrixWorld(true);
+    const rider = spawnPlayer();
+    rider.position.copy(dragon.localToWorld(new THREE.Vector3(0, 4.6, 0.4)));
+    rider.quaternion.copy(dragon.quaternion);
+    rider.scale.setScalar(1.4);
+
+    const fwdDir = new THREE.Vector3(260, 186, -190).sub(startP).normalize();
+    const sideDir = new THREE.Vector3(0.65, 0, 0.75).normalize();
+    const camOffset = sideDir.clone().multiplyScalar(150).add(new THREE.Vector3(0, 42, 0)).addScaledVector(fwdDir, 95);
+    const camPos = pos.clone().add(camOffset);
+    setCam(camPos, pos.clone().add(new THREE.Vector3(0, 8, 0)), lerp(45, 56, s), 0.05);
+
+    $('bigInner').textContent = 'RIDE WHAT YOU CATCH';
+    place('bigWrap', midY, Math.min(1, lt * 3));
+    $('subInner').textContent = 'EVERY CREATURE FLIES AT ITS OWN SPEED';
+    place('subWrap', subY, Math.min(1, Math.max(0, (lt - 0.35) * 3)));
+
+    if (lt < 0.4) {
+      drawRing(new THREE.Vector3(-20, 0.5, 10), 10 + lt * 110, 0x54ecff, 1 - lt / 0.4);
+      speedLines(lt < 0.25 ? (0.25 - lt) * 3 : 0, '#a5f3fc', t);
+    }
+  }
+  // ----------------------------------------------------------
+  // SCENE 6: 20.5..25.5s — SKY RING CHASE + SKY SPIRES LANDING
+  // ----------------------------------------------------------
+  else if (t < 25.5) {
+    if (t < 23.2) {
+      setLightingMood('sunrise');
+      skyRingsGroup.visible = true;
+      const u = (t - 20.5) / 2.7;
+      const f = u * 0.8;
+      const pNow = ringPosAt(f);
+      const pAhead = ringPosAt(f + 0.07);
+      const fwd = pAhead.clone().sub(pNow).normalize();
+
+      const dragon = spawnActor('prism_dragon');
+      dragon.position.copy(pNow);
+      dragon.lookAt(pAhead);
+      poseCreature(dragon, t, 1.35);
+
+      dragon.updateMatrixWorld(true);
+      const rider = spawnPlayer();
+      rider.position.copy(dragon.localToWorld(new THREE.Vector3(0, 4.6, 0.6)));
+      rider.quaternion.copy(dragon.quaternion);
+      rider.scale.setScalar(1.4);
+
+      for (let k = 0; k < 2; k++) {
+        const peg = spawnActor('mist_pegasus');
+        const off = new THREE.Vector3((k === 0 ? -1 : 1) * 48, 14 + k * 8, 0);
+        peg.position.copy(pNow).add(off).addScaledVector(fwd, 30 + k * 20);
+        peg.lookAt(pAhead.clone().add(off).addScaledVector(fwd, 60));
+        poseCreature(peg, t + k, 1.2);
+      }
+
+      // Chase cam pulled FAR enough back (150 studs) & higher that wings never cover lens
+      const camPos = pNow.clone().addScaledVector(fwd, -115).add(new THREE.Vector3(18, 42, 0));
+      setCam(camPos, pNow.clone().addScaledVector(fwd, 90).add(new THREE.Vector3(0, -6, 0)), 62, Math.sin(t * 1.4) * 0.06);
+
+      $('bigInner').textContent = 'SOAR THROUGH THE SKY';
+      place('bigWrap', midY, 1);
+      speedLines(0.32, '#ffffff', t);
+    } else {
+      setLightingMood('sunrise');
+      const st = t - 23.2;
+      const s = easeInOut(st / 2.3);
+      const target = new THREE.Vector3(240, 352, -240); // Sky Spire II center
+      // Close-up orbit around the Sky Spire platform as a Phoenix lands & another Leviathan circles it
+      const ang = lerp(0.55, -0.15, s);
+      const rad = lerp(195, 155, s);
+      const camPos = target.clone().add(new THREE.Vector3(Math.sin(ang) * rad, lerp(35, 48, s), Math.cos(ang) * rad));
+      setCam(camPos, target.clone().add(new THREE.Vector3(0, -4, 0)), 50);
+
+      // Phoenix descending onto the platform center
+      const phx = spawnActor('ember_phoenix');
+      phx.scale.setScalar(1.5); // medium landing size
+      const landU = easeOut(Math.min(1, st / 1.6));
+      phx.position.copy(vLerp(target.clone().add(new THREE.Vector3(90, 110, 60)), target.clone().add(new THREE.Vector3(0, 12, 0)), landU));
+      phx.rotation.set(0, 0.9 - s * 0.3, 0);
+      poseCreature(phx, t, 1.25 - landU * 0.9);
+
+      // Rider lands on its back
+      phx.updateMatrixWorld(true);
+      const rdr = spawnPlayer();
+      rdr.position.copy(phx.localToWorld(new THREE.Vector3(0, 4.2, 0.4)));
+      rdr.quaternion.copy(phx.quaternion);
+      rdr.scale.setScalar(1.4);
+
+      // Leviathan soaring majestically above platform
+      const lev = spawnActor('celestial_leviathan');
+      const a = t * 0.4 + 2.2;
+      lev.position.set(target.x + Math.cos(a) * 200, target.y + 105, target.z + Math.sin(a) * 200);
+      lev.rotation.y = -a - Math.PI / 2;
+      lev.scale.setScalar(0.75);
+      poseCreature(lev, t);
+
+      $('bigInner').textContent = 'REACH NEW ALTITUDES';
+      place('bigWrap', midY, 1);
+      $('subInner').textContent = 'BETTER MOUNTS UNLOCK SKY SPIRES & RARER BANDS';
+      place('subWrap', subY, 1);
+    }
+  }
+  // ----------------------------------------------------------
+  // SCENE 7: 25.5..31.0s — AETHER STORM + DIVINE CATCHES
+  // ----------------------------------------------------------
+  else if (t < 31.0) {
+    const lt = t - 25.5;
+    skyRingsGroup.visible = false; // clean storm sky (no random rings in frame)
+    const flashTimes = [0.2, 1.1, 2.05, 2.15, 3.05, 3.85, 4.5];
+    let flash = 0;
+    for (const ft of flashTimes) {
+      const d = lt - ft;
+      if (d >= 0 && d < 0.22) flash = Math.max(flash, Math.pow(1 - d / 0.22, 2));
+    }
+    setLightingMood('storm', flash);
+    lightningGroup.visible = flash > 0.35;
+    rayGroup.visible = false;
+
+    $('eventBanner').textContent = VERTICAL ? '⚡ AETHER STORM ⚡' : '⚡ AETHER STORM — DIVINE FLOCK INBOUND ⚡';
+    $('eventBanner').style.opacity = 1;
+    place('eventBanner', VERTICAL ? 260 : 118, 1);
+
+    if (lt < 2.2) {
+      // 7A: Colossal Divine Leviathan looming through storm clouds, lightning behind it!
+      const s = easeInOut(lt / 2.2);
+      const leviPos = new THREE.Vector3(lerp(-120, -20, s), lerp(280, 255, s), -880);
+      const camPos = vLerp(new THREE.Vector3(-160, 215, -220), new THREE.Vector3(-50, 245, -360), s);
+      setCam(camPos, leviPos, VERTICAL ? 62 : 46, 0.04, flash * 4);
+
+      const levi = spawnActor('celestial_leviathan');
+      levi.position.copy(leviPos);
+      levi.rotation.set(0, 1.85 + s * 0.2, -0.12);
+      poseCreature(levi, t, 0.85);
+      drawGlow(leviPos, 320, 0x67e8f9, 0.22 + flash * 0.3);
+
+      const wyrm = spawnActor('astral_wyrm');
+      wyrm.position.set(leviPos.x + 260, leviPos.y + 105, leviPos.z - 130);
+      wyrm.rotation.y = 2.2;
+      poseCreature(wyrm, t + 1, 0.9);
+
+      screenFlash(flash * 0.4, '233,213,255');
+      speedLines(0.2, '#e9d5ff', t);
+    } else {
+      // 7B: Three rapid 3rd-person hero sniper shots from a Sky Spire vantage: EPIC -> LEGENDARY -> DIVINE!
+      const shots = [
+        { tHit: 2.5, tPrev: 1.85, pos: new THREE.Vector3(-95, 285, -620), hex: 0xc084fc, color: '#d8b4fe', label: 'EPIC CATCH!' },
+        { tHit: 3.5, tPrev: 2.85, pos: new THREE.Vector3(90, 325, -690), hex: 0xffc032, color: '#fbbf24', label: 'LEGENDARY!' },
+        { tHit: 4.5, tPrev: 3.85, pos: new THREE.Vector3(0, 300, -760), hex: 0x67e8f9, color: '#67e8f9', label: 'DIVINE!!' },
+      ];
+      // Current shot focus: nearest shot whose window is active
+      let cur = shots[0];
+      for (const s of shots) { if (lt >= s.tPrev - 0.3) cur = s; }
+
+      const from = new THREE.Vector3(12, 12, -200);
+      // Camera positioned slightly behind & right of sniper looking down range toward cur.pos
+      const camPos = new THREE.Vector3(38, 32, -125);
+      const lookPt = cur.pos.clone().lerp(new THREE.Vector3(0, 290, -700), 0.25);
+      const shake = (lt - cur.tHit > 0 && lt - cur.tHit < 0.25) ? 10 : flash * 3;
+      setCam(camPos, lookPt, 40, -0.03, shake);
+
+      // Sniper character in foreground on a marble platform edge
+      const pl = spawnPlayer();
+      pl.position.set(10, 0, -198);
+      pl.rotation.y = -0.12;
+      pl.scale.setScalar(1.35);
+
+      // Targets hover in storm; on hit they glow & spiral into a capture orb inside a shockwave ring!
+      const speciesFor = ['thunder_roc', 'ember_phoenix', 'celestial_leviathan'];
+      shots.forEach((sh, idx) => {
+        const age = lt - sh.tHit;
+        const cPos = sh.pos.clone();
+        if (age < 0) {
+          cPos.x += Math.max(-1, lt - sh.tPrev) * 8 * (idx === 1 ? -1 : 1);
+        }
+        // Keep target visible & strong on screen (only hide oldest one once new target becomes focus)
+        const isFocus = sh === cur || (idx < 2 && lt - shots[idx + 1].tHit < 0.0 && lt - sh.tHit < 1.5);
+        if (!isFocus && age > 0.9) return;
+        const shrink = age >= 0 ? Math.max(0.15, 1 - age * 0.9) : 1;
+        const c = spawnActor(speciesFor[idx]);
+        c.position.copy(cPos).add(new THREE.Vector3(0, Math.sin(t * 3 + idx) * 3, 0));
+        c.rotation.set(0, 2.2 + age * 5, 0);
+        c.scale.setScalar((idx === 2 ? 2.4 : 3.4) * shrink);
+        poseCreature(c, t + idx, 0.85);
+        if (age >= 0 && age < 1.3) {
+          drawRing(cPos, 22 + easeOut(age / 1.2) * 190, sh.hex, Math.max(0, 1 - age / 1.2), new THREE.Vector3(0.15, 0.1, 1).normalize());
+          drawRing(cPos, 20 + easeOut(age / 1.0) * 120, 0xffffff, Math.max(0, 1 - age / 1.0));
+          drawBurst(cPos, sh.hex, 45, 130, Math.min(1, age / 0.9), 900 + idx * 7, 2.0);
+          drawGlow(cPos, 180, sh.hex, Math.max(0, 0.55 - age * 0.4));
+        }
+      });
+
+      shots.forEach((sh) => {
+        const age = lt - sh.tHit;
+        if (age >= -0.05 && age < 0.55) {
+          const mPos = new THREE.Vector3(11, 6.2, -210);
+          const fade = Math.max(0, 1 - Math.max(0, age) / 0.55);
+          drawTracer(mPos, sh.pos, sh.hex, 4.2, fade);
+          drawTracer(mPos, sh.pos, 0xffffff, 1.8, fade);
+          pl.userData.muzzle.material.opacity = fade;
+          drawGlow(mPos, 28, sh.hex, fade);
+        }
+      });
+
+      // Catch labels stacked cleanly center-top below event banner (never over targets)
+      let stackY = VERTICAL ? 390 : 255;
+      shots.forEach((sh) => {
+        const age = lt - sh.tHit;
+        if (age >= 0 && age < 1.3) {
+          const el = hitPopEls[shots.indexOf(sh)];
+          el.textContent = '✦ ' + sh.label;
+          el.style.color = sh.color;
+          el.style.left = (W / 2) + 'px';
+          el.style.top = (stackY - Math.min(age, 0.2) * 30) + 'px';
+          el.style.opacity = Math.min(1, age * 14) * Math.min(1, (1.3 - age) * 4);
+          el.style.fontSize = (VERTICAL ? 44 : 48) + 'px';
+          stackY += 68;
+        }
+      });
+
+      if (flash > 0.2) screenFlash(flash * 0.45, '243,232,255');
+      speedLines(0.2, '#f5d0fe', t);
+    }
+  }
+  // ----------------------------------------------------------
+  // SCENE 8: 31.0..36.0s — HERO V-FORMATION + CLEAN LOGO CARD
+  // ----------------------------------------------------------
+  else {
+    const lt = t - 31.0;
+    setLightingMood('sunrise');
+    rayGroup.visible = true;
+
+    // Open bright sky background, island below horizon of logo; creatures arranged by exact screen positions
+    const orbitA = 0.4 + lt * 0.05;
+    const camPos = new THREE.Vector3(Math.sin(orbitA) * 620, 250 + lt * 4, Math.cos(orbitA) * 620);
+    const lookAt = new THREE.Vector3(0, 285, 0);
+    setCam(camPos, lookAt, 50);
+
+    const shade = Math.min(1, Math.max(0, (lt - 0.7) / 0.6));
+    $('titleShade').style.opacity = shade * 1.0;
+
+    // Place 5 mythic mounts in a flying V-curve across the lower-middle sky, below logo text (no overlap!)
+    const lineup = [
+      { id: 'celestial_leviathan', nx: 0.50, ny: VERTICAL ? 0.62 : 0.70, sc: 1.5 },
+      { id: 'prism_dragon', nx: 0.29, ny: VERTICAL ? 0.57 : 0.63, sc: 1.55 },
+      { id: 'ember_phoenix', nx: 0.71, ny: VERTICAL ? 0.57 : 0.63, sc: 1.55 },
+      { id: 'mist_pegasus', nx: 0.12, ny: VERTICAL ? 0.52 : 0.56, sc: 1.35 },
+      { id: 'eternity_seraph', nx: 0.88, ny: VERTICAL ? 0.52 : 0.56, sc: 1.35 },
+    ];
+    const fwd = camera.getWorldDirection(new THREE.Vector3());
+    const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+    lineup.forEach((e, i) => {
+      const nxAdj = VERTICAL ? (0.5 + (e.nx - 0.5) * 0.92) : e.nx;
+      const nyAdj = VERTICAL ? e.ny : (e.ny + 0.03);
+      const p = screenPoint(nxAdj, nyAdj, 380);
+      const dropIn = (1 - easeOut(Math.min(1, lt / 1.3))) * 70;
+      p.y += dropIn + Math.sin(t * 1.6 + i) * 3;
+      const c = spawnActor(e.id);
+      c.position.copy(p);
+      // Sweep in a heroic angled side-profile V (head left-forward toward camera side) — classic trailer poster arc
+      const sweepDir = right.clone().multiplyScalar(0.82).addScaledVector(fwd, -0.42).add(new THREE.Vector3(0, 0.08, 0)).normalize();
+      c.lookAt(p.clone().add(sweepDir));
+      c.rotateZ(0.12); // slight bank showing wing span
+      // center V pointing toward sweep direction
+      const isLead = i === 0;
+      c.position.copy(p);
+      if (isLead) { c.position.y += 10; c.scale.setScalar(e.sc * 1.32); } else { c.scale.setScalar(e.sc * 1.05); }
+      poseCreature(c, t + i * 0.5, 1.0);
+    });
+
+    // Logo positioned in upper sky with crisp contrast
+    const logoIn = Math.max(0, Math.min(1, (lt - 0.65) / 0.55));
+    $('logoMain').innerHTML = VERTICAL ? 'SNIPE A<br/>MOUNT' : 'SNIPE A MOUNT';
+    $('titleCard').style.top = logoY + 'px';
+    $('titleCard').style.opacity = logoIn;
+    $('titleCard').style.transform = `translateX(-50%) scale(${lerp(0.88, 1, easeOut(logoIn))})`;
+    if (logoIn > 0 && logoIn < 0.45) screenFlash((0.45 - logoIn) * 2.0, '255,248,220');
+  }
+
+  renderer.render(scene, camera);
+}
+
+const stormPad = new THREE.Mesh(GEO.cyl, MAT.marble);
+stormPad.scale.set(34, 4, 34);
+stormPad.position.set(10, -2, -198);
+stormPad.receiveShadow = true; stormPad.castShadow = true;
+stormPad.visible = false;
+scene.add(stormPad);
+
+window.__renderAt = (t) => {
+  renderAtTime(t);
+  stormPad.visible = (t >= 25.5 + 2.2 && t < 31.0);
+};
+
+window.__meta = { W, H, VERTICAL, DURATION };
+window.__ready = true;
+window.__renderAt(0);
+</script>
+</body>
+</html>
