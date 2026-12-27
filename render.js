@@ -1,5 +1,5 @@
 // Parallel shard renderer: renders frames [start, end) for a given mode & writes JPEGs to out dir.
-const { chromium } = require('playwright-core');
+let chromium; try { chromium = require('playwright').chromium; } catch (e) { chromium = require('playwright-core').chromium; }
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
